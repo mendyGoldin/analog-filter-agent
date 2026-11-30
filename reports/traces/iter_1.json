@@ -1,0 +1,8 @@
+{
+  "iteration": 1,
+  "cir_file": "reports/traces/iter_1.cir",
+  "bode_file": "reports/traces/bode_1.dat",
+  "metrics": {},
+  "passed": false,
+  "failure_reason": "ngspice output must print 'f_3db = <value>' via .meas\nassert None"
+}

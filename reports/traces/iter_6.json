@@ -1,0 +1,13 @@
+{
+  "iteration": 6,
+  "cir_file": "reports/traces/iter_6.cir",
+  "bode_file": "reports/traces/bode_6.dat",
+  "metrics": {
+    "f_3db": 35404.45,
+    "vdb_pass": 10.14141,
+    "vdb_peak": 10.27704,
+    "vdb_stop": -50.15784
+  },
+  "passed": true,
+  "failure_reason": ""
+}

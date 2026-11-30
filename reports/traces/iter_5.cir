@@ -1,0 +1,32 @@
+* Rung 3: second-order multiple-feedback low-pass
+V1 in 0 AC 1
+R1 in n1 560
+R2 n1 vminus 1k
+R3 n1 out 1.8k
+C1A n1 0 10n
+C1B n1 0 680p
+C2A vminus out 1n
+C2B vminus out 68p
+X_AMP 0 vminus out LM358
+
+.subckt LM358 vplus vminus vout
+E_GAIN n_open 0 vplus vminus 1e5
+R_POLE n_open n_dom 1k
+C_POLE n_dom 0 15.915u
+R_OUT n_dom vout 75
+.ends LM358
+
+.control
+set noaskquit
+ac dec 200 10 1meg
+meas ac vdb_pass find vdb(out) at=100
+meas ac f_3db when vdb(out)=vdb_pass-3.0 fall=1
+meas ac vdb_peak max vdb(out) from=10 to=350k
+meas ac vdb_stop find vdb(out) at=350k
+print vdb_pass
+print f_3db
+print vdb_peak
+print vdb_stop
+quit
+.endc
+.end

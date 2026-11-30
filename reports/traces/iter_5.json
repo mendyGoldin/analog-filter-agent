@@ -1,0 +1,13 @@
+{
+  "iteration": 5,
+  "cir_file": "reports/traces/iter_5.cir",
+  "bode_file": "reports/traces/bode_5.dat",
+  "metrics": {
+    "f_3db": 32299.82,
+    "vdb_pass": 10.1411,
+    "vdb_peak": 10.1411,
+    "vdb_stop": -30.73141
+  },
+  "passed": false,
+  "failure_reason": "f_3db=32299.82 Hz out of [34475.0, 35525.0] Hz spec\nassert 34475.0 <= 32299.82"
+}

@@ -1,0 +1,6 @@
+{
+  "iter_1": "Rung 1: baseline first-order RC plus finite-GBW LM358 non-inverting gain stage. E12 values target the requested cutoff and gain; the shallow roll-off is expected to miss stopband attenuation.",
+  "iter_2": "Rung 2: upgrade to a finite-GBW LM358 Sallen-Key section. E12 component ratios set approximately Butterworth Q while retaining 10 dB gain; a second-order slope is expected to miss 50 dB attenuation at 10x cutoff.",
+  "iter_3": "Rung 3: switch to the specified inverting MFB topology with LM358. E12 resistor ratios set approximately Butterworth Q and 10 dB gain; matched parallel E12 capacitor pairs target 35 kHz. A second-order response is expected to miss stopband attenuation.",
+  "iter_4": "Rung 4: cascade a passive E12 RC pole after the MFB section for the required third-order stopband slope. The measured LM358 MFB cutoff was shifted low, so upgrade to a finite-GBW TL072 per the bandwidth/phase progression; E12 capacitor pairs set MFB Q near 1 and both pole frequencies near 35 kHz."
+}

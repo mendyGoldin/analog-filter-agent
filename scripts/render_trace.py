@@ -19,9 +19,11 @@ def parse_val(raw: str) -> float:
 
 def format_freq_label(hz: float) -> str:
     if hz >= 1e6:
-        return f"{hz / 1e6:.2g} MHz"
+        val = hz / 1e6
+        return f"{int(val) if val.is_integer() else round(val, 1)} MHz"
     if hz >= 1e3:
-        return f"{hz / 1e3:.2g} kHz"
+        val = hz / 1e3
+        return f"{int(val) if val.is_integer() else round(val, 1)} kHz"
     return f"{hz:.0f} Hz"
 
 
@@ -57,14 +59,16 @@ def parse_netlist(cir_path: Path):
             elif name.upper().startswith("C"):
                 capacitors.append((name, n1, n2, val))
             elif name.upper().startswith("X"):
-                amps.append((name, n1, n2, parts[-1]))
+                # X_AMP vplus vminus vout MODEL
+                amps.append((name, n1, n2, parts[3].lower(), parts[-1]))
     return resistors, capacitors, amps, opamp_specs, raw
 
 
 def detect_topology_name(resistors, capacitors, amps) -> str:
     if not amps:
-        order = len(capacitors)
-        return f"{order}-Order Passive RC"
+        return f"{len(capacitors)}-Order Passive RC"
+    if len(amps) >= 2:
+        return f"Multi-Stage Active Cascade ({len(amps)} Op-Amps, Order {len(capacitors)})"
     is_mfb = amps[0][1] in ("0", "gnd")
     base = "Active Multiple Feedback (MFB — Inverting)" if is_mfb else "Active Sallen-Key (Non-Inverting)"
     if len(capacitors) >= 3:
@@ -85,9 +89,56 @@ def compute_opamp_label(opamp_specs: dict) -> str:
 
 
 def render_schematic_svg(resistors, capacitors, amps, opamp_specs, compact: bool = False) -> str:
-    max_w = "520px" if compact else "740px"
+    max_w = "560px" if compact else "760px"
     if not resistors and not capacitors:
         return '<p style="color:#64748b;">No components parsed.</p>'
+
+    # Multi-OpAmp Cascaded Architecture (e.g., 1st-Order Stage + 2nd-Order Sallen-Key/MFB)
+    if len(amps) >= 2:
+        spec_label = compute_opamp_label(opamp_specs)
+        mid_node = amps[0][3]  # output node of Stage 1
+        s1_r, s1_c, s2_r, s2_c = [], [], [], []
+        seen_mid = False
+        for r in resistors:
+            if r[1] == mid_node and not r[0].upper().startswith("R_F"):
+                seen_mid = True
+            (s2_r if seen_mid else s1_r).append(f"{r[0]}={r[3]}")
+        seen_mid_c = False
+        for c in capacitors:
+            if c[1] in ("n2", "v2") or len(s1_c) >= 1:
+                seen_mid_c = True
+            (s2_c if seen_mid_c else s1_c).append(f"{c[0]}={c[3]}")
+
+        svg = [f'<svg viewBox="0 0 780 230" style="max-width:{max_w};">']
+        svg.append(f'<text x="390" y="20" text-anchor="middle" font-size="12" font-weight="bold" fill="#475569">Cascaded Multi-Stage Active Architecture [{spec_label}]</text>')
+
+        # Vin
+        svg.append('<circle cx="38" cy="115" r="4" fill="#0f172a"/><text x="12" y="119" font-size="13" font-weight="bold">Vin</text>')
+        svg.append('<line x1="38" y1="115" x2="75" y2="115" stroke="#0f172a" stroke-width="2"/>')
+
+        # Stage 1 Block
+        svg.append('<rect x="75" y="42" width="275" height="146" fill="#eff6ff" stroke="#2563eb" stroke-width="2" rx="8"/>')
+        svg.append(f'<text x="212" y="64" text-anchor="middle" font-size="12" font-weight="bold" fill="#1e3a8a">Stage 1: {amps[0][0]} ({amps[0][4]})</text>')
+        svg.append(f'<text x="212" y="92" text-anchor="middle" font-size="11" fill="#1e40af">Resistors: {", ".join(s1_r) or "None"}</text>')
+        svg.append(f'<text x="212" y="116" text-anchor="middle" font-size="11" fill="#166534">Capacitors: {", ".join(s1_c) or "None"}</text>')
+        svg.append(f'<text x="212" y="142" text-anchor="middle" font-size="10" fill="#475569">Node Out: {mid_node}</text>')
+
+        # Interstage Link
+        svg.append('<line x1="350" y1="115" x2="415" y2="115" stroke="#0f172a" stroke-width="2.5"/>')
+        svg.append('<polygon points="408,110 418,115 408,120" fill="#0f172a"/>')
+
+        # Stage 2 Block
+        svg.append('<rect x="418" y="42" width="285" height="146" fill="#fefce8" stroke="#ca8a04" stroke-width="2" rx="8"/>')
+        svg.append(f'<text x="560" y="64" text-anchor="middle" font-size="12" font-weight="bold" fill="#854d0e">Stage 2: {amps[1][0]} ({amps[1][4]})</text>')
+        svg.append(f'<text x="560" y="92" text-anchor="middle" font-size="11" fill="#1e40af">Resistors: {", ".join(s2_r) or "None"}</text>')
+        svg.append(f'<text x="560" y="116" text-anchor="middle" font-size="11" fill="#166534">Capacitors: {", ".join(s2_c) or "None"}</text>')
+        svg.append(f'<text x="560" y="142" text-anchor="middle" font-size="10" fill="#475569">Node Out: {amps[1][3]}</text>')
+
+        # Vout
+        svg.append('<line x1="703" y1="115" x2="735" y2="115" stroke="#0f172a" stroke-width="2"/>')
+        svg.append('<circle cx="735" cy="115" r="4" fill="#0f172a"/><text x="745" y="119" font-size="13" font-weight="bold">Vout</text>')
+        svg.append('</svg>')
+        return "\n".join(svg)
 
     if amps:
         r_list = [f"{r[0]}={r[3]}" for r in resistors]
@@ -129,7 +180,7 @@ def render_schematic_svg(resistors, capacitors, amps, opamp_specs, compact: bool
             svg.append('<polygon points="415,100 415,200 535,150" fill="#fefce8" stroke="#ca8a04" stroke-width="2.5"/>')
             svg.append('<text x="427" y="134" font-size="15" font-weight="bold" fill="#854d0e">-</text>')
             svg.append('<text x="427" y="178" font-size="14" font-weight="bold" fill="#854d0e">+</text>')
-            svg.append(f'<text x="467" y="147" text-anchor="middle" font-size="11" font-weight="bold" fill="#854d0e">{amp[3]}</text>')
+            svg.append(f'<text x="467" y="147" text-anchor="middle" font-size="11" font-weight="bold" fill="#854d0e">{amp[4]}</text>')
             svg.append(f'<text x="475" y="218" text-anchor="middle" font-size="10" font-weight="bold" fill="#92400e">[{spec_label}]</text>')
             svg.append('<polyline points="415,173 390,173 390,200" fill="none" stroke="#0f172a" stroke-width="2"/>')
             svg.append('<line x1="378" y1="200" x2="402" y2="200" stroke="#0f172a" stroke-width="2"/>')
@@ -141,7 +192,7 @@ def render_schematic_svg(resistors, capacitors, amps, opamp_specs, compact: bool
             svg.append('<circle cx="645" cy="150" r="4" fill="#0f172a"/><text x="657" y="154" font-size="13" font-weight="bold">Vout</text></svg>')
             return "\n".join(svg)
 
-        # Sallen-Key
+        # Single Sallen-Key
         svg = [f'<svg viewBox="0 0 740 295" style="max-width:{max_w};">']
         svg.append('<circle cx="45" cy="90" r="4" fill="#0f172a"/><text x="15" y="94" font-size="13" font-weight="bold">Vin</text>')
         svg.append('<line x1="45" y1="90" x2="105" y2="90" stroke="#0f172a" stroke-width="2"/>')
@@ -168,7 +219,7 @@ def render_schematic_svg(resistors, capacitors, amps, opamp_specs, compact: bool
         svg.append('<polygon points="415,60 415,160 535,110" fill="#fefce8" stroke="#ca8a04" stroke-width="2.5"/>')
         svg.append('<text x="427" y="93" font-size="14" font-weight="bold" fill="#854d0e">+</text>')
         svg.append('<text x="427" y="137" font-size="14" font-weight="bold" fill="#854d0e">-</text>')
-        svg.append(f'<text x="467" y="107" text-anchor="middle" font-size="11" font-weight="bold" fill="#854d0e">{amp[3]}</text>')
+        svg.append(f'<text x="467" y="107" text-anchor="middle" font-size="11" font-weight="bold" fill="#854d0e">{amp[4]}</text>')
         svg.append(f'<text x="475" y="175" text-anchor="middle" font-size="10" font-weight="bold" fill="#92400e">[{spec_label}]</text>')
 
         rf_label = r_list[2] if len(r_list) > 2 else "RF=0 (Unity)"
@@ -250,7 +301,7 @@ def main() -> None:
     y_span_db = 65.0
 
     curves_svg, legend_svg, cards_html = "", "", ""
-    last_schematic, last_netlist = "", ""
+    last_netlist = ""
 
     for idx, tf in enumerate(trace_files):
         rec = json.loads(tf.read_text(encoding="utf-8"))
@@ -263,9 +314,9 @@ def main() -> None:
         topo_name = detect_topology_name(resistors, capacitors, amps)
         comp_summary = ", ".join([f"{r[0]}={r[3]}" for r in resistors] + [f"{c[0]}={c[3]}" for c in capacitors])
         if amps:
-            comp_summary += f" | Op-Amp: {amps[0][3]} ({compute_opamp_label(opamp_specs)})"
+            amp_names = "/".join(dict.fromkeys(a[4] for a in amps))
+            comp_summary += f" | Op-Amp ({len(amps)}x): {amp_names} ({compute_opamp_label(opamp_specs)})"
 
-        last_schematic = render_schematic_svg(resistors, capacitors, amps, opamp_specs, compact=False)
         last_netlist = raw_netlist
         mini_schematic = render_schematic_svg(resistors, capacitors, amps, opamp_specs, compact=True)
 
@@ -273,7 +324,7 @@ def main() -> None:
         if bode_pts:
             curves_svg += f'<polyline fill="none" stroke="{color}" stroke-width="2.5" points="{bode_pts}" />\n'
         ly = 36 + idx * 19
-        legend_svg += f'<line x1="515" y1="{ly}" x2="540" y2="{ly}" stroke="{color}" stroke-width="3" /><text x="546" y="{ly+4}" font-size="11" fill="#1e293b">Iter {iter_num}: {topo_name.split("(")[0].strip()}</text>\n'
+        legend_svg += f'<line x1="505" y1="{ly}" x2="530" y2="{ly}" stroke="{color}" stroke-width="3" /><text x="536" y="{ly+4}" font-size="11" fill="#1e293b">Iter {iter_num}: {topo_name.split("(")[0].strip()}</text>\n'
 
         m = rec.get("metrics", {})
         f_sim = m.get("f_3db")
@@ -288,7 +339,7 @@ def main() -> None:
 
         badge_bg = "#dcfce7" if passed else "#fee2e2"
         badge_fg = "#166534" if passed else "#991b1b"
-        status_text = "PASS (All Specs Met)" if passed else "FAIL (Escalating)"
+        status_text = "PASS (All Specs Met)" if passed else "FAIL (Retrying)"
         agent_note = notes.get(f"iter_{iter_num}", "")
 
         cards_html += f"""
@@ -300,7 +351,7 @@ def main() -> None:
           <p><strong>Components:</strong> <code>{comp_summary}</code></p>
           <p><strong>Actual ngspice Telemetry:</strong> <code>{metrics_line}</code></p>
           {f'<p style="color:#991b1b;"><strong>Contract Failure Reason:</strong> {rec["failure_reason"]}</p>' if rec["failure_reason"] else ""}
-          {f'<p><strong>Agent Design Note:</strong> {agent_note}</p>' if agent_note else ""}
+          {f'<p><strong>Agent Engineering Rationale:</strong> {agent_note}</p>' if agent_note else ""}
           <div style="text-align:center; margin-top:0.6rem;">{mini_schematic}</div>
         </div>"""
 
