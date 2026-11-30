@@ -1,0 +1,11 @@
+Passive first-order RC low-pass, target cutoff frequency 1 kHz
+V1 in 0 AC 1
+R1 in out 3.3k
+C1 out 0 47n
+
+.control
+ac dec 100 10 100k
+meas ac f_3db when vm(out)=0.70710678
+print f_3db
+.endc
+.end

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "hooks": {
+    "preToolUse": [
+      {
+        "type": "command",
+        "bash": "python3 \"$COPILOT_HOOK_DIR/protect-contract-test.py\"",
+        "matcher": "edit|create|apply_patch|str_replace_editor|bash|write_bash|powershell|write_powershell",
+        "timeoutSec": 10
+      }
+    ]
+  }
+}
