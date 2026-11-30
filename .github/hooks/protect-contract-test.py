@@ -1,4 +1,5 @@
 import json
+import re
 import sys
 
 payload = json.load(sys.stdin)
@@ -14,11 +15,24 @@ if isinstance(args, str):
 
 def changes_spec(tool_name: str, tool_args) -> bool:
     if isinstance(tool_args, dict):
-        target = str(tool_args.get("path", "")) + " " + str(tool_args.get("command", ""))
+        path_val = str(tool_args.get("path", ""))
+        cmd_val = str(tool_args.get("command", ""))
     else:
-        target = str(tool_args)
-    if tool_name in ("edit", "create", "bash", "write"):
-        return "tests/" in target or "test_filter_spec.py" in target
+        path_val = str(tool_args)
+        cmd_val = str(tool_args)
+
+    # Always block file-editing tools targeting tests/
+    if tool_name in ("edit", "create", "apply_patch", "str_replace_editor", "write"):
+        return "tests/" in path_val or "test_filter_spec.py" in path_val
+
+    # For shell tools, allow running pytest; block only write/delete/modify operations on tests/
+    if tool_name in ("bash", "write_bash", "powershell", "write_powershell"):
+        mentions_tests = ("tests/" in cmd_val or "test_filter_spec.py" in cmd_val)
+        if not mentions_tests:
+            return False
+        write_ops = re.search(r'(>|>>|\btee\b|\bsed\b|\bawk\b|\brm\b|\bmv\b|\bcp\b|\bchmod\b|\btruncate\b|open\s*\()', cmd_val)
+        return bool(write_ops)
+
     return False
 
 
