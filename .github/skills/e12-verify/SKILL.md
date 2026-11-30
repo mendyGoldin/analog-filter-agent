@@ -1,5 +1,5 @@
 # E12 Verification & Telemetry Workflow
 0. **Start Clean & Extract Spec:** At the start of a new user prompt, delete old trace snapshots (`rm -rf reports/traces reports/notes.json`) and write `spec.json` with keys: `target_hz` (float), `tolerance_pct` (float, default `5.0`), `gain_db` (float, default `0.0`), `stopband_hz` (float, if requested), and `min_atten_db` (positive float, if requested).
-1. **Simulate & Measure:** Write the circuit to `circuits/rc_lowpass.cir` with `.meas` commands printing `vdb_pass`, `f_3db` (at `vdb_pass - 3.0`), `vdb_peak` (`max vdb(out) from=10 to=<stopband_hz>`), and `vdb_stop` (at `stopband_hz`).
-2. **Contract Validation & Auto-Telemetry:** Run `uv run pytest`. Every `pytest` execution automatically snapshots the circuit, captures the real `ngspice` Bode curve via `wrdata`, records pass/fail metrics, and updates `reports/latest_run.html`.
-3. **Optional Design Rationale:** Before each `uv run pytest` call, you may append a short English explanation for the current iteration (`"iter_1"`, `"iter_2"`, etc.) to `reports/notes.json`.
+1. **Write Netlist:** Write the current rung's circuit to `circuits/rc_lowpass.cir` with `.meas` commands printing `vdb_pass`, `f_3db` (at `vdb_pass - 3.0`), `vdb_peak` (`max vdb(out) from=10 to=<stopband_hz>`), and `vdb_stop` (at `stopband_hz`).
+2. **Simulate & Validate via Pytest ONLY:** Do NOT call `ngspice` directly. Run `uv run pytest` after every rung or component change. Each `pytest` call runs `ngspice`, captures the real Bode curve, logs telemetry, and prints the exact failure metrics so you can reason about the next step.
+3. **Log Design Rationale:** Before each `uv run pytest` call, update `reports/notes.json` with a short explanation for `"iter_1"`, `"iter_2"`, etc.
