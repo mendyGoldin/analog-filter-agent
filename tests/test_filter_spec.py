@@ -35,18 +35,46 @@ def test_universal_filter_contract():
     spec = json.loads(SPEC.read_text(encoding="utf-8"))
     target_hz = float(spec["target_hz"])
     tol_pct = float(spec.get("tolerance_pct", 5.0))
+    req_gain_db = spec.get("gain_db")
 
-    # 1. Verify every R and C in the netlist is a strict E12 value
-    for line in CIRCUIT.read_text(encoding="utf-8").splitlines():
+    raw_text = CIRCUIT.read_text(encoding="utf-8")
+    in_subckt = False
+    has_subckt_amp = False
+    has_bare_ideal_e = False
+
+    for line in raw_text.splitlines():
         s = line.strip()
-        if not s or s.startswith(("*", ".", ";")):
+        if not s or s.startswith(("*", ";")):
             continue
-        parts = s.split()
-        if len(parts) >= 4 and parts[0][0].upper() in ("R", "C"):
-            val = parse_spice_value(parts[3])
-            assert is_e12(val), f"Component {parts[0]}={parts[3]} is NOT a valid E12 value"
+        low_s = s.lower()
+        if low_s.startswith(".subckt"):
+            in_subckt = True
+            continue
+        if low_s.startswith(".ends"):
+            in_subckt = False
+            continue
+        if low_s.startswith("."):
+            continue
 
-    # 2. Run ngspice and verify frequency & optional stopband attenuation
+        parts = s.split()
+        prefix = parts[0][0].upper()
+        if not in_subckt:
+            if prefix in ("R", "C") and len(parts) >= 4:
+                val = parse_spice_value(parts[3])
+                assert is_e12(val), f"Discrete component {parts[0]}={parts[3]} is NOT a valid E12 value"
+            elif prefix == "X":
+                has_subckt_amp = True
+            elif prefix == "E":
+                has_bare_ideal_e = True
+
+    assert not has_bare_ideal_e, "Ideal VCVS op-amp (E-element) is forbidden; use a finite-GBW .subckt"
+    if has_subckt_amp:
+        assert "c_pole" in raw_text.lower() and "r_out" in raw_text.lower(), (
+            "Op-amp subcircuit must model finite GBW (C_POLE) and finite Rout (R_OUT)"
+        )
+    if req_gain_db is not None and float(req_gain_db) > 0:
+        assert has_subckt_amp, "Passband gain > 0 dB requires an active op-amp subcircuit (X_AMP)"
+
     res = subprocess.run(["ngspice", "-b", str(CIRCUIT)], capture_output=True, text=True, check=True)
     out = res.stdout + "\n" + res.stderr
 
@@ -56,9 +84,23 @@ def test_universal_filter_contract():
     low, high = target_hz * (1 - tol_pct / 100.0), target_hz * (1 + tol_pct / 100.0)
     assert low <= f_3db <= high, f"f_3db={f_3db:.2f} Hz out of [{low:.1f}, {high:.1f}] Hz spec"
 
+    if req_gain_db is not None:
+        m_g = re.search(r"vdb_pass\s*=\s*([0-9.eE+-]+)", out, re.IGNORECASE)
+        assert m_g, "ngspice output must print 'vdb_pass = <dB>' in passband via .meas"
+        vdb_pass = float(m_g.group(1))
+        target_g = float(req_gain_db)
+        assert abs(vdb_pass - target_g) <= 0.5, f"Passband gain {vdb_pass:.2f} dB out of {target_g:.2f} +/- 0.5 dB"
+
+        m_pk = re.search(r"vdb_peak\s*=\s*([0-9.eE+-]+)", out, re.IGNORECASE)
+        assert m_pk, "ngspice output must print 'vdb_peak = <dB>' via .meas"
+        vdb_peak = float(m_pk.group(1))
+        assert vdb_peak <= vdb_pass + 1.0, (
+            f"Excessive passband peaking: peak={vdb_peak:.2f} dB vs passband={vdb_pass:.2f} dB (max +1.0 dB allowed)"
+        )
+
     if spec.get("min_atten_db") is not None:
         m_db = re.search(r"vdb_stop\s*=\s*([0-9.eE+-]+)", out, re.IGNORECASE)
         assert m_db, "ngspice output must print 'vdb_stop = <dB>' at stopband_hz via .meas"
         vdb_stop = float(m_db.group(1))
-        req_db = -abs(float(spec["min_atten_db"]))
+        req_db = float(req_gain_db or 0.0) - abs(float(spec["min_atten_db"]))
         assert vdb_stop <= req_db, f"Stopband gain {vdb_stop:.2f} dB failed requirement <= {req_db:.2f} dB"

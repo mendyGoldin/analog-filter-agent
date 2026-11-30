@@ -1,23 +1,37 @@
 {
-  "user_request": "Design a low-pass filter with a corner at 4.2 kHz and at least 32 dB attenuation at 42 kHz.",
-  "glossary_mapping": "corner -> cutoff frequency (f_-3dB = 4200 Hz)",
-  "target_hz": 4200,
+  "user_request": "Design a low-pass filter with a corner at 120 kHz, passband gain of 8 dB, passband ripple under 1 dB, and at least 32 dB attenuation at 1.2 MHz.",
+  "glossary_mapping": "corner -> cutoff frequency (f_-3dB = 120000 Hz)",
+  "target_hz": 120000.0,
+  "gain_db": 8.0,
   "iterations": [
     {
-      "components": "R = 3.9 kΩ, C = 10 nF",
-      "reasoning": "The simplest first-order RC trial was selected first. It places the cutoff near 4.2 kHz but was expected to provide only first-order roll-off.",
-      "simulated_f3db_hz": 4080.935,
-      "simulated_vdb_stop_db": -20.29019,
-      "meaning": "The simulated cutoff is within 5% of target, but attenuation at 42 kHz is only 20.29 dB, below the required 32 dB.",
+      "components": "Sallen-Key: R1 = 330 ohm, R2 = 330 ohm, C1 = 2.7 nF, C2 = 4.7 nF; Rf = 15 kOhm, Rg = 10 kOhm (nominal gain 2.5 V/V); LM358 (A0 = 1e5, GBW = 1 MHz, Rout = 75 ohm)",
+      "reasoning": "Initial second-order active design used E12 values and the LM358 model as required for the first trial. The measured cutoff and ripple were acceptable, but LM358 high-frequency feedthrough left the 1.2 MHz stopband below the required attenuation.",
+      "simulated_f3db_hz": 114631.3,
+      "simulated_vdb_pass_db": 7.95891,
+      "simulated_vdb_peak_db": 8.314124,
+      "simulated_vdb_stop_db": -16.78002,
+      "meaning": "Passband gain is 7.96 dB and peak ripple is 0.36 dB, but the 1.2 MHz output is only 24.74 dB below the passband, failing the 32 dB stopband requirement.",
       "passed": false
     },
     {
-      "components": "Unity-gain Sallen-Key: R1 = R2 = 15 kΩ, C1 = 3.9 nF, C2 = 1.8 nF",
-      "reasoning": "After the first-order trial failed the stopband requirement, a second-order Sallen-Key stage was selected to provide a steeper roll-off. All resistors and capacitors use E12 values.",
-      "simulated_f3db_hz": 4161.481,
-      "simulated_vdb_stop_db": -40.82083,
-      "q": 0.736,
-      "meaning": "The simulated cutoff is 0.92% below 4.2 kHz and the 42 kHz response is -40.82 dB, exceeding the 32 dB attenuation requirement.",
+      "components": "Sallen-Key: R1 = 330 ohm, R2 = 330 ohm, C1 = 2.7 nF, C2 = 4.7 nF; Rf = 15 kOhm, Rg = 10 kOhm (nominal gain 2.5 V/V); NE5532 (A0 = 1e5, GBW = 10 MHz, Rout = 20 ohm)",
+      "reasoning": "Upgraded to the higher-GBW op-amp after the first simulation exposed high-frequency feedthrough. Stopband and ripple now pass, but the measured cutoff is just above the allowed 126 kHz upper limit, requiring an E12 resistor-ratio adjustment.",
+      "simulated_f3db_hz": 127219.0,
+      "simulated_vdb_pass_db": 7.958531,
+      "simulated_vdb_peak_db": 7.958574,
+      "simulated_vdb_stop_db": -30.01334,
+      "meaning": "Passband gain and attenuation pass, but the cutoff is 6.02% above the 120 kHz target.",
+      "passed": false
+    },
+    {
+      "components": "Sallen-Key: R1 = 390 ohm, R2 = 330 ohm, C1 = 2.7 nF, C2 = 4.7 nF; Rf = 15 kOhm, Rg = 10 kOhm (nominal gain 2.5 V/V); NE5532 (A0 = 1e5, GBW = 10 MHz, Rout = 20 ohm)",
+      "reasoning": "Changed the E12 resistor ratio to lower the cutoff into tolerance and restore the stage damping while preserving the nominal 2.5 V/V gain.",
+      "simulated_f3db_hz": 124443.1,
+      "simulated_vdb_pass_db": 7.958629,
+      "simulated_vdb_peak_db": 7.976134,
+      "simulated_vdb_stop_db": -31.44970,
+      "meaning": "The cutoff is 3.70% above target; passband gain is 7.96 dB, peak ripple is 0.02 dB, and the 1.2 MHz output is 39.41 dB below passband, meeting all requirements.",
       "passed": true
     }
   ]

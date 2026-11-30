@@ -1,18 +1,31 @@
-Unity-gain Sallen-Key second-order low-pass, target cutoff frequency 4.2 kHz
+Active second-order Sallen-Key low-pass, target f_-3dB 120 kHz
 V1 in 0 AC 1
-R1 in n1 15k
-R2 n1 n2 15k
-C1 n1 out 3.9n
-C2 n2 0 1.8n
-E1 out 0 n2 0 1
+R1 in n1 390
+R2 n1 n2 330
+C1 n1 out 2.7n
+C2 n2 0 4.7n
+RF out nminus 15k
+RG nminus 0 10k
+X_AMP n2 nminus out NE5532
+
+.subckt NE5532 vplus vminus vout
+E_GAIN n_open 0 vplus vminus 1e5
+R_POLE n_open n_dom 1k
+C_POLE n_dom 0 1.5915u
+R_OUT n_dom vout 20
+.ends NE5532
 
 .control
-ac dec 100 10 100k
+ac dec 300 10 5meg
 meas ac gain_dc find vm(out) at=10
-meas ac f_3db when vm(out)=0.70710678
-meas ac vdb_stop find vdb(out) at=42k
+meas ac vdb_pass find vdb(out) at=1.2k
+meas ac f_3db when vdb(out)=vdb_pass-3.0 fall=1
+meas ac vdb_peak max vdb(out) from=10 to=1.2meg
+meas ac vdb_stop find vdb(out) at=1.2meg
 print gain_dc
+print vdb_pass
 print f_3db
+print vdb_peak
 print vdb_stop
 .endc
 .end
