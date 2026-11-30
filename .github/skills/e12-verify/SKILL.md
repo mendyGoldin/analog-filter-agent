@@ -12,3 +12,5 @@ Follow these steps in order whenever designing or updating a filter circuit:
 3. **Generate Netlist:** Write a clean SPICE netlist in `circuits/<filter_name>.cir` using standard SPICE suffixes (`k`, `meg`, `u`, `n`, `p`) and `.meas ac` directives for DC gain, $-3\text{ dB}$ frequency, and stopband attenuation.
 4. **Simulate:** Run `ngspice -b circuits/<filter_name>.cir` via bash and inspect the measured values in stdout.
 5. **Test Suite:** Run `uv run pytest -q` and report a concise summary table comparing target vs. simulated metrics and chosen E12 components.
+
+6. **Visual Trace Report:** Record every design iteration (initial attempt and any retry after test failure) into `reports/run_trace.json` with keys `user_request`, `glossary_mapping`, `target_hz`, and `iterations` (list of `components`, `reasoning`, `simulated_f3db_hz`, `meaning`, `passed`), then run `uv run python scripts/render_trace.py` to generate `reports/latest_run.html`.

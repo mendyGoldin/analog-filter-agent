@@ -1,0 +1,21 @@
+{
+  "user_request": "Design a passive first-order RC low-pass filter with a corner at 1 kHz",
+  "glossary_mapping": "corner -> cutoff frequency (f_-3dB = 1000 Hz)",
+  "target_hz": 1000,
+  "iterations": [
+    {
+      "components": "R = 10 kΩ, C = 15 nF",
+      "reasoning": "בחירה ראשונית מהירה מסדרת E12 עבור מכפלה RC קרובה ל-159.15 µs.",
+      "simulated_f3db_hz": 1061.07,
+      "meaning": "המעגל מנחית ב-3dB בתדר 1061 Hz (סטייה של +6.11%), ולכן נכשל בבדיקת ה-±5% ב-pytest.",
+      "passed": false
+    },
+    {
+      "components": "R = 3.3 kΩ, C = 47 nF",
+      "reasoning": "כוונון עדין של מכפלת E12 (3.3k * 47n = 155.1 µs) כדי להיכנס לטווח 950–1050 Hz.",
+      "simulated_f3db_hz": 1026.16,
+      "meaning": "תדר החיתוך ירד ל-1026 Hz (סטייה של +2.62% בלבד), מעביר תדרים נמוכים ומנחית ב-20dB לדקאדה מעל הברך.",
+      "passed": true
+    }
+  ]
+}
