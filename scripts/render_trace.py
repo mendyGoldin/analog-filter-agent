@@ -86,9 +86,72 @@ def render_schematic_svg(resistors, capacitors, amps, opamp_specs) -> str:
         c_list = [f"{c[0]}={c[3]}" for c in capacitors]
         amp = amps[0]
         spec_label = compute_opamp_label(opamp_specs)
+        is_mfb = amp[1] in ("0", "gnd")
 
+        if is_mfb:
+            # Multiple Feedback (Inverting) Schematic
+            svg = ['<svg viewBox="0 0 760 315" style="max-width:760px;">']
+            svg.append('<text x="380" y="18" text-anchor="middle" font-size="12" font-weight="bold" fill="#475569">Topology: Active Multiple Feedback (MFB — Inverting)</text>')
+            # Vin -> R1 -> node n1
+            svg.append('<circle cx="40" cy="135" r="4" fill="#0f172a"/><text x="12" y="139" font-size="13" font-weight="bold">Vin</text>')
+            svg.append('<line x1="40" y1="135" x2="85" y2="135" stroke="#0f172a" stroke-width="2"/>')
+            svg.append('<rect x="85" y="121" width="85" height="28" fill="#eff6ff" stroke="#2563eb" stroke-width="2" rx="4"/>')
+            svg.append(f'<text x="127" y="139" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e3a8a">{r_list[0] if len(r_list)>0 else "R1"}</text>')
+            svg.append('<line x1="170" y1="135" x2="225" y2="135" stroke="#0f172a" stroke-width="2"/>')
+            svg.append('<circle cx="225" cy="135" r="3.5" fill="#0f172a"/>')
+
+            # R2 (n1 -> vminus)
+            svg.append('<line x1="225" y1="135" x2="265" y2="135" stroke="#0f172a" stroke-width="2"/>')
+            svg.append('<rect x="265" y="121" width="85" height="28" fill="#eff6ff" stroke="#2563eb" stroke-width="2" rx="4"/>')
+            svg.append(f'<text x="307" y="139" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e3a8a">{r_list[1] if len(r_list)>1 else "R2"}</text>')
+            svg.append('<line x1="350" y1="135" x2="415" y2="135" stroke="#0f172a" stroke-width="2"/>')
+
+            # R3 Feedback (n1 -> Vout)
+            svg.append('<polyline points="225,135 225,45 340,45" fill="none" stroke="#7c3aed" stroke-width="2"/>')
+            svg.append('<rect x="340" y="31" width="95" height="28" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2" rx="4"/>')
+            svg.append(f'<text x="387" y="49" text-anchor="middle" font-size="11" font-weight="bold" fill="#5b21b6">{r_list[2] if len(r_list)>2 else "R3"}</text>')
+            svg.append('<polyline points="435,45 570,45 570,155" fill="none" stroke="#7c3aed" stroke-width="2"/>')
+
+            # C2 Integrating Feedback (vminus -> Vout)
+            svg.append('<circle cx="385" cy="135" r="3" fill="#16a34a"/>')
+            svg.append('<polyline points="385,135 385,88 455,88" fill="none" stroke="#16a34a" stroke-width="2"/>')
+            svg.append('<line x1="455" y1="76" x2="455" y2="100" stroke="#16a34a" stroke-width="3"/>')
+            svg.append('<line x1="464" y1="76" x2="464" y2="100" stroke="#16a34a" stroke-width="3"/>')
+            svg.append(f'<text x="460" y="70" text-anchor="middle" font-size="11" font-weight="bold" fill="#166534">{c_list[1] if len(c_list)>1 else "C2"}</text>')
+            svg.append('<polyline points="464,88 570,88" fill="none" stroke="#16a34a" stroke-width="2"/>')
+
+            # C1 Shunt to Ground (n1 -> 0)
+            svg.append('<line x1="225" y1="135" x2="225" y2="185" stroke="#16a34a" stroke-width="2"/>')
+            svg.append('<line x1="209" y1="185" x2="241" y2="185" stroke="#16a34a" stroke-width="3"/>')
+            svg.append('<line x1="209" y1="194" x2="241" y2="194" stroke="#16a34a" stroke-width="3"/>')
+            svg.append(f'<text x="200" y="193" text-anchor="end" font-size="11" font-weight="bold" fill="#166534">{c_list[0] if len(c_list)>0 else "C1"}</text>')
+            svg.append('<line x1="225" y1="194" x2="225" y2="222" stroke="#0f172a" stroke-width="2"/>')
+            svg.append('<line x1="211" y1="222" x2="239" y2="222" stroke="#0f172a" stroke-width="2"/>')
+            svg.append('<line x1="216" y1="228" x2="234" y2="228" stroke="#0f172a" stroke-width="2"/>')
+
+            # Op-Amp Triangle (- on top, + grounded)
+            svg.append('<polygon points="415,105 415,205 535,155" fill="#fefce8" stroke="#ca8a04" stroke-width="2.5"/>')
+            svg.append('<text x="427" y="139" font-size="15" font-weight="bold" fill="#854d0e">-</text>')
+            svg.append('<text x="427" y="183" font-size="14" font-weight="bold" fill="#854d0e">+</text>')
+            svg.append(f'<text x="467" y="152" text-anchor="middle" font-size="11" font-weight="bold" fill="#854d0e">{amp[3]}</text>')
+            svg.append(f'<text x="475" y="222" text-anchor="middle" font-size="10" font-weight="bold" fill="#92400e">[{spec_label}]</text>')
+            # Non-inverting ground
+            svg.append('<polyline points="415,178 390,178 390,205" fill="none" stroke="#0f172a" stroke-width="2"/>')
+            svg.append('<line x1="378" y1="205" x2="402" y2="205" stroke="#0f172a" stroke-width="2"/>')
+            svg.append('<line x1="383" y1="211" x2="397" y2="211" stroke="#0f172a" stroke-width="2"/>')
+
+            # Output (plus optional 3rd-order post RC label)
+            svg.append('<line x1="535" y1="155" x2="645" y2="155" stroke="#0f172a" stroke-width="2"/>')
+            if len(r_list) > 3 or len(c_list) > 2:
+                extra = " + ".join(r_list[3:] + c_list[2:])
+                svg.append(f'<text x="595" y="255" text-anchor="middle" font-size="11" font-weight="bold" fill="#0f766e">3rd-Order Post Stage: {extra}</text>')
+            svg.append('<circle cx="645" cy="155" r="4" fill="#0f172a"/><text x="657" y="159" font-size="13" font-weight="bold">Vout</text>')
+            svg.append('</svg>')
+            return "\n".join(svg)
+
+        # Sallen-Key (Non-Inverting) Schematic
         svg = ['<svg viewBox="0 0 740 315" style="max-width:740px;">']
-        # Input + R1 + R2
+        svg.append('<text x="370" y="16" text-anchor="middle" font-size="12" font-weight="bold" fill="#475569">Topology: Active Sallen-Key (Non-Inverting)</text>')
         svg.append('<circle cx="45" cy="95" r="4" fill="#0f172a"/>')
         svg.append('<text x="15" y="99" font-size="13" font-weight="bold" fill="#0f172a">Vin</text>')
         svg.append('<line x1="45" y1="95" x2="105" y2="95" stroke="#0f172a" stroke-width="2"/>')
@@ -99,15 +162,13 @@ def render_schematic_svg(resistors, capacitors, amps, opamp_specs) -> str:
         svg.append(f'<text x="290" y="99" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e3a8a">{r_list[1] if len(r_list)>1 else "R2"}</text>')
         svg.append('<line x1="335" y1="95" x2="415" y2="95" stroke="#0f172a" stroke-width="2"/>')
 
-        # Feedback Capacitor C1
         svg.append('<circle cx="220" cy="95" r="3" fill="#16a34a"/>')
-        svg.append('<polyline points="220,95 220,42 355,42" fill="none" stroke="#16a34a" stroke-width="2"/>')
-        svg.append('<line x1="355" y1="28" x2="355" y2="56" stroke="#16a34a" stroke-width="3"/>')
-        svg.append('<line x1="365" y1="28" x2="365" y2="56" stroke="#16a34a" stroke-width="3"/>')
-        svg.append(f'<text x="360" y="20" text-anchor="middle" font-size="11" font-weight="bold" fill="#166534">{c_list[0] if len(c_list)>0 else "C1"}</text>')
-        svg.append('<polyline points="365,42 560,42 560,115" fill="none" stroke="#16a34a" stroke-width="2"/>')
+        svg.append('<polyline points="220,95 220,45 355,45" fill="none" stroke="#16a34a" stroke-width="2"/>')
+        svg.append('<line x1="355" y1="31" x2="355" y2="59" stroke="#16a34a" stroke-width="3"/>')
+        svg.append('<line x1="365" y1="31" x2="365" y2="59" stroke="#16a34a" stroke-width="3"/>')
+        svg.append(f'<text x="360" y="25" text-anchor="middle" font-size="11" font-weight="bold" fill="#166534">{c_list[0] if len(c_list)>0 else "C1"}</text>')
+        svg.append('<polyline points="365,45 560,45 560,115" fill="none" stroke="#16a34a" stroke-width="2"/>')
 
-        # Shunt Capacitor C2 + Ground symbol
         svg.append('<circle cx="372" cy="95" r="3" fill="#16a34a"/>')
         svg.append('<line x1="372" y1="95" x2="372" y2="145" stroke="#16a34a" stroke-width="2"/>')
         svg.append('<line x1="356" y1="145" x2="388" y2="145" stroke="#16a34a" stroke-width="3"/>')
@@ -116,16 +177,13 @@ def render_schematic_svg(resistors, capacitors, amps, opamp_specs) -> str:
         svg.append('<line x1="372" y1="154" x2="372" y2="182" stroke="#0f172a" stroke-width="2"/>')
         svg.append('<line x1="358" y1="182" x2="386" y2="182" stroke="#0f172a" stroke-width="2"/>')
         svg.append('<line x1="363" y1="188" x2="381" y2="188" stroke="#0f172a" stroke-width="2"/>')
-        svg.append('<line x1="368" y1="194" x2="376" y2="194" stroke="#0f172a" stroke-width="2"/>')
 
-        # Op-Amp Triangle + Macromodel Badge
         svg.append('<polygon points="415,65 415,165 535,115" fill="#fefce8" stroke="#ca8a04" stroke-width="2.5"/>')
         svg.append('<text x="427" y="98" font-size="14" font-weight="bold" fill="#854d0e">+</text>')
         svg.append('<text x="427" y="142" font-size="14" font-weight="bold" fill="#854d0e">-</text>')
         svg.append(f'<text x="467" y="112" text-anchor="middle" font-size="11" font-weight="bold" fill="#854d0e">{amp[3]}</text>')
         svg.append(f'<text x="475" y="180" text-anchor="middle" font-size="10" font-weight="bold" fill="#92400e">[{spec_label}]</text>')
 
-        # Separate RF (Feedback) and RG (to Ground)
         rf_label = r_list[2] if len(r_list) > 2 else "RF=0 (Unity)"
         svg.append('<polyline points="415,136 392,136 392,225 435,225" fill="none" stroke="#7c3aed" stroke-width="2"/>')
         svg.append('<rect x="435" y="211" width="90" height="26" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2" rx="4"/>')
@@ -141,13 +199,9 @@ def render_schematic_svg(resistors, capacitors, amps, opamp_specs) -> str:
             svg.append('<line x1="392" y1="271" x2="392" y2="290" stroke="#0f172a" stroke-width="2"/>')
             svg.append('<line x1="378" y1="290" x2="406" y2="290" stroke="#0f172a" stroke-width="2"/>')
             svg.append('<line x1="383" y1="296" x2="401" y2="296" stroke="#0f172a" stroke-width="2"/>')
-            svg.append('<line x1="388" y1="302" x2="396" y2="302" stroke="#0f172a" stroke-width="2"/>')
 
-        # Output
         svg.append('<line x1="535" y1="115" x2="630" y2="115" stroke="#0f172a" stroke-width="2"/>')
-        svg.append('<circle cx="560" cy="115" r="3.5" fill="#0f172a"/>')
-        svg.append('<circle cx="630" cy="115" r="4" fill="#0f172a"/>')
-        svg.append('<text x="642" y="119" font-size="13" font-weight="bold" fill="#0f172a">Vout</text>')
+        svg.append('<circle cx="630" cy="115" r="4" fill="#0f172a"/><text x="642" y="119" font-size="13" font-weight="bold">Vout</text>')
         svg.append('</svg>')
         return "\n".join(svg)
 
@@ -184,21 +238,15 @@ def build_bode_svg_points(f_3db: float, f_min_exp: float, decades: float, gain_d
 def main() -> None:
     data = json.loads(TRACE_JSON.read_text(encoding="utf-8"))
     target = float(data["target_hz"])
-    gain_db = float(data.get("gain_db", data["iterations"][-1].get("simulated_vdb_pass_db", 0.0)))
-    gain_label = (
-        f"{gain_db:+.1f} dB"
-        if "gain_db" in data
-        else f"Not specified (simulated {gain_db:+.1f} dB)"
-    )
+    gain_db = float(data.get("gain_db", 0.0))
     palette = ["#dc2626", "#16a34a", "#2563eb", "#d97706", "#7c3aed"]
 
-    # Dynamic frequency span: 2 decades below target up to 1 decade above target
     f_max_exp = math.ceil(math.log10(target * 10.0))
     f_min_exp = f_max_exp - 3.0
     decades = 3.0
 
     resistors, capacitors, amps, opamp_specs, raw_netlist = parse_netlist(CIRCUIT_FILE)
-    order = 2 if (amps or len(capacitors) >= 2) else 1
+    order = 3 if len(capacitors) >= 3 else (2 if (amps or len(capacitors) >= 2) else 1)
     schematic_html = render_schematic_svg(resistors, capacitors, amps, opamp_specs)
 
     curves_svg, legend_svg, cards_html = "", "", ""
@@ -221,13 +269,12 @@ def main() -> None:
             <h3>Iteration {idx + 1}</h3>
             <span class="badge" style="background:{badge_bg}; color:{badge_fg};">{status_text}</span>
           </div>
-          <p><strong>Selected Components &amp; Op-Amp:</strong> {step["components"]}</p>
+          <p><strong>Selected Components &amp; Topology:</strong> {step["components"]}</p>
           <p><strong>Selection Rationale:</strong> {step["reasoning"]}</p>
           <p><strong>ngspice Simulation Output:</strong> <code>f_-3dB = {f_sim:.2f} Hz</code> (Deviation: <strong>{err_pct:+.2f}%</strong> from {target:.0f} Hz)</p>
           <p><strong>Engineering Interpretation:</strong> {step["meaning"]}</p>
         </div>"""
 
-    # Dynamic X-axis tick labels
     ticks_svg = ""
     for d in range(4):
         tx = 75 + (d / 3.0) * 665
@@ -258,7 +305,7 @@ def main() -> None:
     <h3>1. Request &amp; Glossary Normalization</h3>
     <p><strong>Original Prompt:</strong> {data["user_request"]}</p>
     <p><strong>GLOSSARY.md Mapping:</strong> {data["glossary_mapping"]}</p>
-    <p><strong>Target Cutoff:</strong> <code>{target:.0f} Hz</code> | <strong>Target Passband Gain:</strong> <code>{gain_label}</code></p>
+    <p><strong>Target Cutoff:</strong> <code>{target:.0f} Hz</code> | <strong>Target Passband Gain:</strong> <code>{gain_db:+.1f} dB</code></p>
   </div>
   <div class="panel">
     <h3>2. Final Circuit Schematic &amp; SPICE Netlist</h3>
