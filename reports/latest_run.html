@@ -17,9 +17,9 @@
   <h1>Visual Execution Report — filter-designer Agent</h1>
   <div class="panel">
     <h3>1. Request &amp; Glossary Normalization</h3>
-    <p><strong>Original Prompt:</strong> Design a low-pass filter with a corner at 120 kHz, passband gain of 8 dB, passband ripple under 1 dB, and at least 32 dB attenuation at 1.2 MHz.</p>
-    <p><strong>GLOSSARY.md Mapping:</strong> corner -> cutoff frequency (f_-3dB = 120000 Hz)</p>
-    <p><strong>Target Cutoff:</strong> <code>120000 Hz</code> | <strong>Target Passband Gain:</strong> <code>+8.0 dB</code></p>
+    <p><strong>Original Prompt:</strong> Design a low-pass filter with a corner at 4 kHz and at least 26 dB attenuation at 25 kHz.</p>
+    <p><strong>GLOSSARY.md Mapping:</strong> corner -> cutoff frequency (f_-3dB = 4000 Hz)</p>
+    <p><strong>Target Cutoff:</strong> <code>4000 Hz</code> | <strong>Target Passband Gain:</strong> <code>Not specified (simulated +3.9 dB)</code></p>
   </div>
   <div class="panel">
     <h3>2. Final Circuit Schematic &amp; SPICE Netlist</h3>
@@ -28,22 +28,22 @@
 <text x="15" y="99" font-size="13" font-weight="bold" fill="#0f172a">Vin</text>
 <line x1="45" y1="95" x2="105" y2="95" stroke="#0f172a" stroke-width="2"/>
 <rect x="105" y="81" width="90" height="28" fill="#eff6ff" stroke="#2563eb" stroke-width="2" rx="4"/>
-<text x="150" y="99" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e3a8a">R1=390</text>
+<text x="150" y="99" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e3a8a">R1=3.9k</text>
 <line x1="195" y1="95" x2="245" y2="95" stroke="#0f172a" stroke-width="2"/>
 <rect x="245" y="81" width="90" height="28" fill="#eff6ff" stroke="#2563eb" stroke-width="2" rx="4"/>
-<text x="290" y="99" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e3a8a">R2=330</text>
+<text x="290" y="99" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e3a8a">R2=3.9k</text>
 <line x1="335" y1="95" x2="415" y2="95" stroke="#0f172a" stroke-width="2"/>
 <circle cx="220" cy="95" r="3" fill="#16a34a"/>
 <polyline points="220,95 220,42 355,42" fill="none" stroke="#16a34a" stroke-width="2"/>
 <line x1="355" y1="28" x2="355" y2="56" stroke="#16a34a" stroke-width="3"/>
 <line x1="365" y1="28" x2="365" y2="56" stroke="#16a34a" stroke-width="3"/>
-<text x="360" y="20" text-anchor="middle" font-size="11" font-weight="bold" fill="#166534">C1=2.7n</text>
+<text x="360" y="20" text-anchor="middle" font-size="11" font-weight="bold" fill="#166534">C1=10n</text>
 <polyline points="365,42 560,42 560,115" fill="none" stroke="#16a34a" stroke-width="2"/>
 <circle cx="372" cy="95" r="3" fill="#16a34a"/>
 <line x1="372" y1="95" x2="372" y2="145" stroke="#16a34a" stroke-width="2"/>
 <line x1="356" y1="145" x2="388" y2="145" stroke="#16a34a" stroke-width="3"/>
 <line x1="356" y1="154" x2="388" y2="154" stroke="#16a34a" stroke-width="3"/>
-<text x="348" y="153" text-anchor="end" font-size="11" font-weight="bold" fill="#166534">C2=4.7n</text>
+<text x="348" y="153" text-anchor="end" font-size="11" font-weight="bold" fill="#166534">C2=10n</text>
 <line x1="372" y1="154" x2="372" y2="182" stroke="#0f172a" stroke-width="2"/>
 <line x1="358" y1="182" x2="386" y2="182" stroke="#0f172a" stroke-width="2"/>
 <line x1="363" y1="188" x2="381" y2="188" stroke="#0f172a" stroke-width="2"/>
@@ -51,16 +51,16 @@
 <polygon points="415,65 415,165 535,115" fill="#fefce8" stroke="#ca8a04" stroke-width="2.5"/>
 <text x="427" y="98" font-size="14" font-weight="bold" fill="#854d0e">+</text>
 <text x="427" y="142" font-size="14" font-weight="bold" fill="#854d0e">-</text>
-<text x="467" y="112" text-anchor="middle" font-size="11" font-weight="bold" fill="#854d0e">NE5532</text>
-<text x="475" y="180" text-anchor="middle" font-size="10" font-weight="bold" fill="#92400e">[A0=1e5, GBW=10.0MHz, Rout=20Ω]</text>
+<text x="467" y="112" text-anchor="middle" font-size="11" font-weight="bold" fill="#854d0e">LM358</text>
+<text x="475" y="180" text-anchor="middle" font-size="10" font-weight="bold" fill="#92400e">[A0=1e5, GBW=1.0MHz, Rout=75Ω]</text>
 <polyline points="415,136 392,136 392,225 435,225" fill="none" stroke="#7c3aed" stroke-width="2"/>
 <rect x="435" y="211" width="90" height="26" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2" rx="4"/>
-<text x="480" y="228" text-anchor="middle" font-size="11" font-weight="bold" fill="#5b21b6">RF=15k</text>
+<text x="480" y="228" text-anchor="middle" font-size="11" font-weight="bold" fill="#5b21b6">RF=6.8k</text>
 <polyline points="525,225 560,225 560,115" fill="none" stroke="#7c3aed" stroke-width="2"/>
 <circle cx="392" cy="225" r="3" fill="#7c3aed"/>
 <line x1="392" y1="225" x2="392" y2="245" stroke="#7c3aed" stroke-width="2"/>
 <rect x="347" y="245" width="90" height="26" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2" rx="4"/>
-<text x="392" y="262" text-anchor="middle" font-size="11" font-weight="bold" fill="#5b21b6">RG=10k</text>
+<text x="392" y="262" text-anchor="middle" font-size="11" font-weight="bold" fill="#5b21b6">RG=12k</text>
 <line x1="392" y1="271" x2="392" y2="290" stroke="#0f172a" stroke-width="2"/>
 <line x1="378" y1="290" x2="406" y2="290" stroke="#0f172a" stroke-width="2"/>
 <line x1="383" y1="296" x2="401" y2="296" stroke="#0f172a" stroke-width="2"/>
@@ -70,30 +70,30 @@
 <circle cx="630" cy="115" r="4" fill="#0f172a"/>
 <text x="642" y="119" font-size="13" font-weight="bold" fill="#0f172a">Vout</text>
 </svg></div>
-    <pre>Active second-order Sallen-Key low-pass, target f_-3dB 120 kHz
+    <pre>Active second-order Sallen-Key low-pass, target f_-3dB 4 kHz
 V1 in 0 AC 1
-R1 in n1 390
-R2 n1 n2 330
-C1 n1 out 2.7n
-C2 n2 0 4.7n
-RF out nminus 15k
-RG nminus 0 10k
-X_AMP n2 nminus out NE5532
+R1 in n1 3.9k
+R2 n1 n2 3.9k
+C1 n1 out 10n
+C2 n2 0 10n
+RF out nminus 6.8k
+RG nminus 0 12k
+X_AMP n2 nminus out LM358
 
-.subckt NE5532 vplus vminus vout
+.subckt LM358 vplus vminus vout
 E_GAIN n_open 0 vplus vminus 1e5
 R_POLE n_open n_dom 1k
-C_POLE n_dom 0 1.5915u
-R_OUT n_dom vout 20
-.ends NE5532
+C_POLE n_dom 0 15.915u
+R_OUT n_dom vout 75
+.ends LM358
 
 .control
-ac dec 300 10 5meg
+ac dec 300 10 250k
 meas ac gain_dc find vm(out) at=10
-meas ac vdb_pass find vdb(out) at=1.2k
+meas ac vdb_pass find vdb(out) at=40
 meas ac f_3db when vdb(out)=vdb_pass-3.0 fall=1
-meas ac vdb_peak max vdb(out) from=10 to=1.2meg
-meas ac vdb_stop find vdb(out) at=1.2meg
+meas ac vdb_peak max vdb(out) from=10 to=25k
+meas ac vdb_stop find vdb(out) at=25k
 print gain_dc
 print vdb_pass
 print f_3db
@@ -109,19 +109,17 @@ print vdb_stop
       <line x1="75" y1="45" x2="740" y2="45" stroke="#cbd5e1" />
       <line x1="75" y1="58.7" x2="740" y2="58.7" stroke="#94a3b8" stroke-dasharray="5,5" />
       <line x1="75" y1="181.7" x2="740" y2="181.7" stroke="#e2e8f0" stroke-dasharray="3,3" />
-      <text x="12" y="49" font-size="11" fill="#475569">+8.0 dB</text>
+      <text x="12" y="49" font-size="11" fill="#475569">+3.9 dB</text>
       <text x="12" y="62.7" font-size="11" fill="#475569">-3 dB</text>
       <text x="12" y="185.7" font-size="11" fill="#475569">-30 dB</text>
-      <text x="75" y="275" text-anchor="middle" font-size="11" fill="#475569">10 kHz</text>
-<text x="297" y="275" text-anchor="middle" font-size="11" fill="#475569">1e+02 kHz</text>
-<text x="518" y="275" text-anchor="middle" font-size="11" fill="#475569">1 MHz</text>
-<text x="740" y="275" text-anchor="middle" font-size="11" fill="#475569">10 MHz</text>
-<polyline fill="none" stroke="#dc2626" stroke-width="2.5" points="75.0,45.3 79.7,45.3 84.5,45.4 89.2,45.4 94.0,45.4 98.7,45.5 103.5,45.5 108.3,45.6 113.0,45.7 117.8,45.7 122.5,45.8 127.2,45.9 132.0,46.0 136.7,46.1 141.5,46.2 146.2,46.3 151.0,46.4 155.7,46.6 160.5,46.7 165.3,46.9 170.0,47.1 174.8,47.3 179.5,47.6 184.2,47.8 189.0,48.1 193.7,48.4 198.5,48.7 203.2,49.1 208.0,49.5 212.8,49.9 217.5,50.4 222.3,50.9 227.0,51.5 231.8,52.1 236.5,52.8 241.2,53.5 246.0,54.3 250.7,55.2 255.5,56.1 260.2,57.1 265.0,58.1 269.7,59.3 274.5,60.5 279.3,61.8 284.0,63.2 288.8,64.7 293.5,66.3 298.2,68.0 303.0,69.7 307.7,71.6 312.5,73.5 317.2,75.6 322.0,77.8 326.8,80.0 331.5,82.3 336.3,84.8 341.0,87.3 345.8,89.9 350.5,92.6 355.2,95.4 360.0,98.2 364.7,101.1 369.5,104.1 374.2,107.2 379.0,110.3 383.7,113.5 388.5,116.7 393.3,120.0 398.0,123.4 402.8,126.8 407.5,130.2 412.2,133.7 417.0,137.2 421.7,140.7 426.5,144.3 431.3,147.9 436.0,151.5 440.8,155.2 445.5,158.8 450.3,162.5 455.0,166.2 459.8,170.0 464.5,173.7 469.2,177.5 474.0,181.3 478.7,185.0 483.5,188.8 488.2,192.6 493.0,196.5 497.8,200.3 502.5,204.1 507.2,208.0 512.0,211.8 516.8,215.6 521.5,219.5 526.2,223.4 531.0,227.2 535.8,231.1 540.5,235.0 545.3,238.8 550.0,242.7 554.8,246.6 559.5,250.5 564.2,254.4 569.0,255.0 573.8,255.0 578.5,255.0 583.2,255.0 588.0,255.0 592.7,255.0 597.5,255.0 602.2,255.0 607.0,255.0 611.7,255.0 616.5,255.0 621.2,255.0 626.0,255.0 630.8,255.0 635.5,255.0 640.2,255.0 645.0,255.0 649.8,255.0 654.5,255.0 659.3,255.0 664.0,255.0 668.8,255.0 673.5,255.0 678.2,255.0 683.0,255.0 687.8,255.0 692.5,255.0 697.2,255.0 702.0,255.0 706.7,255.0 711.5,255.0 716.2,255.0 721.0,255.0 725.7,255.0 730.5,255.0 735.2,255.0 740.0,255.0" />
-<polyline fill="none" stroke="#16a34a" stroke-width="2.5" points="75.0,45.2 79.7,45.3 84.5,45.3 89.2,45.3 94.0,45.4 98.7,45.4 103.5,45.4 108.3,45.5 113.0,45.5 117.8,45.6 122.5,45.7 127.2,45.7 132.0,45.8 136.7,45.9 141.5,46.0 146.2,46.1 151.0,46.2 155.7,46.3 160.5,46.4 165.3,46.6 170.0,46.7 174.8,46.9 179.5,47.1 184.2,47.3 189.0,47.5 193.7,47.8 198.5,48.1 203.2,48.4 208.0,48.7 212.8,49.1 217.5,49.5 222.3,49.9 227.0,50.4 231.8,50.9 236.5,51.4 241.2,52.1 246.0,52.7 250.7,53.4 255.5,54.2 260.2,55.1 265.0,56.0 269.7,57.0 274.5,58.0 279.3,59.2 284.0,60.4 288.8,61.7 293.5,63.1 298.2,64.5 303.0,66.1 307.7,67.8 312.5,69.5 317.2,71.4 322.0,73.3 326.8,75.4 331.5,77.5 336.3,79.7 341.0,82.1 345.8,84.5 350.5,87.0 355.2,89.6 360.0,92.3 364.7,95.0 369.5,97.9 374.2,100.8 379.0,103.8 383.7,106.8 388.5,110.0 393.3,113.1 398.0,116.4 402.8,119.7 407.5,123.0 412.2,126.4 417.0,129.8 421.7,133.3 426.5,136.8 431.3,140.3 436.0,143.9 440.8,147.5 445.5,151.1 450.3,154.8 455.0,158.4 459.8,162.1 464.5,165.8 469.2,169.6 474.0,173.3 478.7,177.1 483.5,180.8 488.2,184.6 493.0,188.4 497.8,192.2 502.5,196.0 507.2,199.9 512.0,203.7 516.8,207.5 521.5,211.4 526.2,215.2 531.0,219.1 535.8,222.9 540.5,226.8 545.3,230.7 550.0,234.5 554.8,238.4 559.5,242.3 564.2,246.2 569.0,250.0 573.8,253.9 578.5,255.0 583.2,255.0 588.0,255.0 592.7,255.0 597.5,255.0 602.2,255.0 607.0,255.0 611.7,255.0 616.5,255.0 621.2,255.0 626.0,255.0 630.8,255.0 635.5,255.0 640.2,255.0 645.0,255.0 649.8,255.0 654.5,255.0 659.3,255.0 664.0,255.0 668.8,255.0 673.5,255.0 678.2,255.0 683.0,255.0 687.8,255.0 692.5,255.0 697.2,255.0 702.0,255.0 706.7,255.0 711.5,255.0 716.2,255.0 721.0,255.0 725.7,255.0 730.5,255.0 735.2,255.0 740.0,255.0" />
-<polyline fill="none" stroke="#2563eb" stroke-width="2.5" points="75.0,45.3 79.7,45.3 84.5,45.3 89.2,45.3 94.0,45.4 98.7,45.4 103.5,45.5 108.3,45.5 113.0,45.6 117.8,45.6 122.5,45.7 127.2,45.7 132.0,45.8 136.7,45.9 141.5,46.0 146.2,46.1 151.0,46.2 155.7,46.3 160.5,46.5 165.3,46.6 170.0,46.8 174.8,47.0 179.5,47.2 184.2,47.4 189.0,47.6 193.7,47.9 198.5,48.2 203.2,48.5 208.0,48.9 212.8,49.2 217.5,49.6 222.3,50.1 227.0,50.6 231.8,51.1 236.5,51.7 241.2,52.4 246.0,53.0 250.7,53.8 255.5,54.6 260.2,55.5 265.0,56.4 269.7,57.4 274.5,58.5 279.3,59.7 284.0,60.9 288.8,62.3 293.5,63.7 298.2,65.2 303.0,66.8 307.7,68.5 312.5,70.3 317.2,72.2 322.0,74.2 326.8,76.3 331.5,78.5 336.3,80.8 341.0,83.1 345.8,85.6 350.5,88.2 355.2,90.8 360.0,93.5 364.7,96.3 369.5,99.2 374.2,102.1 379.0,105.1 383.7,108.2 388.5,111.4 393.3,114.6 398.0,117.8 402.8,121.1 407.5,124.5 412.2,127.9 417.0,131.4 421.7,134.8 426.5,138.4 431.3,141.9 436.0,145.5 440.8,149.1 445.5,152.7 450.3,156.4 455.0,160.1 459.8,163.8 464.5,167.5 469.2,171.2 474.0,175.0 478.7,178.7 483.5,182.5 488.2,186.3 493.0,190.1 497.8,193.9 502.5,197.7 507.2,201.6 512.0,205.4 516.8,209.2 521.5,213.1 526.2,216.9 531.0,220.8 535.8,224.7 540.5,228.5 545.3,232.4 550.0,236.3 554.8,240.1 559.5,244.0 564.2,247.9 569.0,251.8 573.8,255.0 578.5,255.0 583.2,255.0 588.0,255.0 592.7,255.0 597.5,255.0 602.2,255.0 607.0,255.0 611.7,255.0 616.5,255.0 621.2,255.0 626.0,255.0 630.8,255.0 635.5,255.0 640.2,255.0 645.0,255.0 649.8,255.0 654.5,255.0 659.3,255.0 664.0,255.0 668.8,255.0 673.5,255.0 678.2,255.0 683.0,255.0 687.8,255.0 692.5,255.0 697.2,255.0 702.0,255.0 706.7,255.0 711.5,255.0 716.2,255.0 721.0,255.0 725.7,255.0 730.5,255.0 735.2,255.0 740.0,255.0" />
-<line x1="530" y1="42" x2="555" y2="42" stroke="#dc2626" stroke-width="3" /><text x="562" y="46" font-size="12" fill="#1e293b">Iter 1 (1.1e+02 kHz)</text>
-<line x1="530" y1="62" x2="555" y2="62" stroke="#16a34a" stroke-width="3" /><text x="562" y="66" font-size="12" fill="#1e293b">Iter 2 (1.3e+02 kHz)</text>
-<line x1="530" y1="82" x2="555" y2="82" stroke="#2563eb" stroke-width="3" /><text x="562" y="86" font-size="12" fill="#1e293b">Iter 3 (1.2e+02 kHz)</text>
+      <text x="75" y="275" text-anchor="middle" font-size="11" fill="#475569">100 Hz</text>
+<text x="297" y="275" text-anchor="middle" font-size="11" fill="#475569">1 kHz</text>
+<text x="518" y="275" text-anchor="middle" font-size="11" fill="#475569">10 kHz</text>
+<text x="740" y="275" text-anchor="middle" font-size="11" fill="#475569">1e+02 kHz</text>
+<polyline fill="none" stroke="#dc2626" stroke-width="2.5" points="75.0,45.0 79.7,45.0 84.5,45.0 89.2,45.0 94.0,45.0 98.8,45.0 103.5,45.0 108.2,45.0 113.0,45.1 117.8,45.1 122.5,45.1 127.2,45.1 132.0,45.1 136.7,45.1 141.5,45.1 146.3,45.1 151.0,45.1 155.8,45.1 160.5,45.1 165.2,45.1 170.0,45.2 174.8,45.2 179.5,45.2 184.2,45.2 189.0,45.2 193.7,45.3 198.5,45.3 203.3,45.3 208.0,45.4 212.8,45.4 217.5,45.4 222.2,45.5 227.0,45.5 231.8,45.6 236.5,45.6 241.2,45.7 246.0,45.8 250.7,45.9 255.5,46.0 260.3,46.1 265.0,46.2 269.8,46.3 274.5,46.4 279.2,46.6 284.0,46.7 288.8,46.9 293.5,47.1 298.2,47.3 303.0,47.5 307.7,47.8 312.5,48.1 317.2,48.4 322.0,48.7 326.8,49.1 331.5,49.5 336.3,49.9 341.0,50.4 345.8,50.9 350.5,51.4 355.2,52.1 360.0,52.7 364.7,53.4 369.5,54.2 374.2,55.1 379.0,56.0 383.8,57.0 388.5,58.0 393.3,59.1 398.0,60.4 402.8,61.7 407.5,63.0 412.2,64.5 417.0,66.1 421.7,67.7 426.5,69.5 431.2,71.3 436.0,73.3 440.7,75.3 445.5,77.5 450.3,79.7 455.0,82.0 459.8,84.5 464.5,87.0 469.2,89.6 474.0,92.2 478.7,95.0 483.5,97.8 488.2,100.8 493.0,103.7 497.8,106.8 502.5,109.9 507.2,113.1 512.0,116.3 516.8,119.6 521.5,122.9 526.2,126.3 531.0,129.8 535.8,133.2 540.5,136.7 545.3,140.3 550.0,143.8 554.8,147.4 559.5,151.1 564.2,154.7 569.0,158.4 573.8,162.1 578.5,165.8 583.2,169.5 588.0,173.2 592.7,177.0 597.5,180.8 602.2,184.6 607.0,188.4 611.7,192.2 616.5,196.0 621.2,199.8 626.0,203.6 630.8,207.5 635.5,211.3 640.2,215.2 645.0,219.0 649.8,222.9 654.5,226.7 659.3,230.6 664.0,234.5 668.8,238.4 673.5,242.2 678.2,246.1 683.0,250.0 687.8,253.9 692.5,255.0 697.2,255.0 702.0,255.0 706.7,255.0 711.5,255.0 716.2,255.0 721.0,255.0 725.7,255.0 730.5,255.0 735.2,255.0 740.0,255.0" />
+<polyline fill="none" stroke="#16a34a" stroke-width="2.5" points="75.0,45.0 79.7,45.0 84.5,45.0 89.2,45.0 94.0,45.0 98.8,45.0 103.5,45.0 108.2,45.0 113.0,45.1 117.8,45.1 122.5,45.1 127.2,45.1 132.0,45.1 136.7,45.1 141.5,45.1 146.3,45.1 151.0,45.1 155.8,45.1 160.5,45.1 165.2,45.2 170.0,45.2 174.8,45.2 179.5,45.2 184.2,45.2 189.0,45.3 193.7,45.3 198.5,45.3 203.3,45.3 208.0,45.4 212.8,45.4 217.5,45.5 222.2,45.5 227.0,45.6 231.8,45.6 236.5,45.7 241.2,45.8 246.0,45.8 250.7,45.9 255.5,46.0 260.3,46.1 265.0,46.2 269.8,46.4 274.5,46.5 279.2,46.7 284.0,46.8 288.8,47.0 293.5,47.2 298.2,47.5 303.0,47.7 307.7,48.0 312.5,48.3 317.2,48.6 322.0,48.9 326.8,49.3 331.5,49.7 336.3,50.2 341.0,50.7 345.8,51.3 350.5,51.9 355.2,52.5 360.0,53.2 364.7,54.0 369.5,54.8 374.2,55.7 379.0,56.6 383.8,57.7 388.5,58.8 393.3,60.0 398.0,61.2 402.8,62.6 407.5,64.0 412.2,65.6 417.0,67.2 421.7,68.9 426.5,70.8 431.2,72.7 436.0,74.7 440.7,76.8 445.5,79.0 450.3,81.3 455.0,83.7 459.8,86.2 464.5,88.7 469.2,91.4 474.0,94.1 478.7,97.0 483.5,99.8 488.2,102.8 493.0,105.8 497.8,108.9 502.5,112.1 507.2,115.3 512.0,118.6 516.8,121.9 521.5,125.3 526.2,128.7 531.0,132.1 535.8,135.6 540.5,139.2 545.3,142.7 550.0,146.3 554.8,149.9 559.5,153.6 564.2,157.2 569.0,160.9 573.8,164.6 578.5,168.3 583.2,172.1 588.0,175.8 592.7,179.6 597.5,183.4 602.2,187.2 607.0,191.0 611.7,194.8 616.5,198.6 621.2,202.4 626.0,206.3 630.8,210.1 635.5,214.0 640.2,217.8 645.0,221.7 649.8,225.5 654.5,229.4 659.3,233.3 664.0,237.1 668.8,241.0 673.5,244.9 678.2,248.8 683.0,252.7 687.8,255.0 692.5,255.0 697.2,255.0 702.0,255.0 706.7,255.0 711.5,255.0 716.2,255.0 721.0,255.0 725.7,255.0 730.5,255.0 735.2,255.0 740.0,255.0" />
+<line x1="530" y1="42" x2="555" y2="42" stroke="#dc2626" stroke-width="3" /><text x="562" y="46" font-size="12" fill="#1e293b">Iter 1 (4.2 kHz)</text>
+<line x1="530" y1="62" x2="555" y2="62" stroke="#16a34a" stroke-width="3" /><text x="562" y="66" font-size="12" fill="#1e293b">Iter 2 (4 kHz)</text>
 
     </svg>
   </div>
@@ -132,30 +130,20 @@ print vdb_stop
             <h3>Iteration 1</h3>
             <span class="badge" style="background:#fee2e2; color:#991b1b;">FAIL (Retrying)</span>
           </div>
-          <p><strong>Selected Components &amp; Op-Amp:</strong> Sallen-Key: R1 = 330 ohm, R2 = 330 ohm, C1 = 2.7 nF, C2 = 4.7 nF; Rf = 15 kOhm, Rg = 10 kOhm (nominal gain 2.5 V/V); LM358 (A0 = 1e5, GBW = 1 MHz, Rout = 75 ohm)</p>
-          <p><strong>Selection Rationale:</strong> Initial second-order active design used E12 values and the LM358 model as required for the first trial. The measured cutoff and ripple were acceptable, but LM358 high-frequency feedthrough left the 1.2 MHz stopband below the required attenuation.</p>
-          <p><strong>ngspice Simulation Output:</strong> <code>f_-3dB = 114631.30 Hz</code> (Deviation: <strong>-4.47%</strong> from 120000 Hz)</p>
-          <p><strong>Engineering Interpretation:</strong> Passband gain is 7.96 dB and peak ripple is 0.36 dB, but the 1.2 MHz output is only 24.74 dB below the passband, failing the 32 dB stopband requirement.</p>
+          <p><strong>Selected Components &amp; Op-Amp:</strong> Sallen-Key: R1 = 3.9 kOhm, R2 = 3.9 kOhm, C1 = 10 nF, C2 = 10 nF; Rf = 5.6 kOhm, Rg = 9.1 kOhm; LM358 (A0 = 1e5, GBW = 1 MHz, Rout = 75 ohm)</p>
+          <p><strong>Selection Rationale:</strong> Initial second-order active design used E12 values for the filter network and selected feedback resistance to approach Butterworth damping. Simulation met the frequency and attenuation targets, but pytest rejected Rg = 9.1 kOhm because it is not an E12 value.</p>
+          <p><strong>ngspice Simulation Output:</strong> <code>f_-3dB = 4160.48 Hz</code> (Deviation: <strong>+4.01%</strong> from 4000 Hz)</p>
+          <p><strong>Engineering Interpretation:</strong> The cutoff is 4.01% above target and stopband attenuation is 31.60 dB; simulation meets the electrical limits, but the 9.1 kOhm feedback resistor violates the E12 contract.</p>
         </div>
         <div class="card" style="border-left: 6px solid #16a34a;">
           <div class="card-header">
             <h3>Iteration 2</h3>
-            <span class="badge" style="background:#fee2e2; color:#991b1b;">FAIL (Retrying)</span>
-          </div>
-          <p><strong>Selected Components &amp; Op-Amp:</strong> Sallen-Key: R1 = 330 ohm, R2 = 330 ohm, C1 = 2.7 nF, C2 = 4.7 nF; Rf = 15 kOhm, Rg = 10 kOhm (nominal gain 2.5 V/V); NE5532 (A0 = 1e5, GBW = 10 MHz, Rout = 20 ohm)</p>
-          <p><strong>Selection Rationale:</strong> Upgraded to the higher-GBW op-amp after the first simulation exposed high-frequency feedthrough. Stopband and ripple now pass, but the measured cutoff is just above the allowed 126 kHz upper limit, requiring an E12 resistor-ratio adjustment.</p>
-          <p><strong>ngspice Simulation Output:</strong> <code>f_-3dB = 127219.00 Hz</code> (Deviation: <strong>+6.02%</strong> from 120000 Hz)</p>
-          <p><strong>Engineering Interpretation:</strong> Passband gain and attenuation pass, but the cutoff is 6.02% above the 120 kHz target.</p>
-        </div>
-        <div class="card" style="border-left: 6px solid #2563eb;">
-          <div class="card-header">
-            <h3>Iteration 3</h3>
             <span class="badge" style="background:#dcfce7; color:#166534;">PASS (Spec Met)</span>
           </div>
-          <p><strong>Selected Components &amp; Op-Amp:</strong> Sallen-Key: R1 = 390 ohm, R2 = 330 ohm, C1 = 2.7 nF, C2 = 4.7 nF; Rf = 15 kOhm, Rg = 10 kOhm (nominal gain 2.5 V/V); NE5532 (A0 = 1e5, GBW = 10 MHz, Rout = 20 ohm)</p>
-          <p><strong>Selection Rationale:</strong> Changed the E12 resistor ratio to lower the cutoff into tolerance and restore the stage damping while preserving the nominal 2.5 V/V gain.</p>
-          <p><strong>ngspice Simulation Output:</strong> <code>f_-3dB = 124443.10 Hz</code> (Deviation: <strong>+3.70%</strong> from 120000 Hz)</p>
-          <p><strong>Engineering Interpretation:</strong> The cutoff is 3.70% above target; passband gain is 7.96 dB, peak ripple is 0.02 dB, and the 1.2 MHz output is 39.41 dB below passband, meeting all requirements.</p>
+          <p><strong>Selected Components &amp; Op-Amp:</strong> Sallen-Key: R1 = 3.9 kOhm, R2 = 3.9 kOhm, C1 = 10 nF, C2 = 10 nF; Rf = 6.8 kOhm, Rg = 12 kOhm; LM358 (A0 = 1e5, GBW = 1 MHz, Rout = 75 ohm)</p>
+          <p><strong>Selection Rationale:</strong> Replaced the non-E12 feedback pair with E12 values that retain near-Butterworth damping. The final SPICE simulation and contract test pass.</p>
+          <p><strong>ngspice Simulation Output:</strong> <code>f_-3dB = 4021.33 Hz</code> (Deviation: <strong>+0.53%</strong> from 4000 Hz)</p>
+          <p><strong>Engineering Interpretation:</strong> The cutoff is 0.53% above target, passband peaking is negligible, and attenuation at 25 kHz is 31.61 dB relative to the passband, exceeding the 26 dB minimum.</p>
         </div>
 </body>
 </html>

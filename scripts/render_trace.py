@@ -184,7 +184,12 @@ def build_bode_svg_points(f_3db: float, f_min_exp: float, decades: float, gain_d
 def main() -> None:
     data = json.loads(TRACE_JSON.read_text(encoding="utf-8"))
     target = float(data["target_hz"])
-    gain_db = float(data.get("gain_db", 0.0))
+    gain_db = float(data.get("gain_db", data["iterations"][-1].get("simulated_vdb_pass_db", 0.0)))
+    gain_label = (
+        f"{gain_db:+.1f} dB"
+        if "gain_db" in data
+        else f"Not specified (simulated {gain_db:+.1f} dB)"
+    )
     palette = ["#dc2626", "#16a34a", "#2563eb", "#d97706", "#7c3aed"]
 
     # Dynamic frequency span: 2 decades below target up to 1 decade above target
@@ -253,7 +258,7 @@ def main() -> None:
     <h3>1. Request &amp; Glossary Normalization</h3>
     <p><strong>Original Prompt:</strong> {data["user_request"]}</p>
     <p><strong>GLOSSARY.md Mapping:</strong> {data["glossary_mapping"]}</p>
-    <p><strong>Target Cutoff:</strong> <code>{target:.0f} Hz</code> | <strong>Target Passband Gain:</strong> <code>{gain_db:+.1f} dB</code></p>
+    <p><strong>Target Cutoff:</strong> <code>{target:.0f} Hz</code> | <strong>Target Passband Gain:</strong> <code>{gain_label}</code></p>
   </div>
   <div class="panel">
     <h3>2. Final Circuit Schematic &amp; SPICE Netlist</h3>

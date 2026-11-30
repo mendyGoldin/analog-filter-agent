@@ -1,37 +1,28 @@
 {
-  "user_request": "Design a low-pass filter with a corner at 120 kHz, passband gain of 8 dB, passband ripple under 1 dB, and at least 32 dB attenuation at 1.2 MHz.",
-  "glossary_mapping": "corner -> cutoff frequency (f_-3dB = 120000 Hz)",
-  "target_hz": 120000.0,
-  "gain_db": 8.0,
+  "user_request": "Design a low-pass filter with a corner at 4 kHz and at least 26 dB attenuation at 25 kHz.",
+  "glossary_mapping": "corner -> cutoff frequency (f_-3dB = 4000 Hz)",
+  "target_hz": 4000.0,
   "iterations": [
     {
-      "components": "Sallen-Key: R1 = 330 ohm, R2 = 330 ohm, C1 = 2.7 nF, C2 = 4.7 nF; Rf = 15 kOhm, Rg = 10 kOhm (nominal gain 2.5 V/V); LM358 (A0 = 1e5, GBW = 1 MHz, Rout = 75 ohm)",
-      "reasoning": "Initial second-order active design used E12 values and the LM358 model as required for the first trial. The measured cutoff and ripple were acceptable, but LM358 high-frequency feedthrough left the 1.2 MHz stopband below the required attenuation.",
-      "simulated_f3db_hz": 114631.3,
-      "simulated_vdb_pass_db": 7.95891,
-      "simulated_vdb_peak_db": 8.314124,
-      "simulated_vdb_stop_db": -16.78002,
-      "meaning": "Passband gain is 7.96 dB and peak ripple is 0.36 dB, but the 1.2 MHz output is only 24.74 dB below the passband, failing the 32 dB stopband requirement.",
+      "components": "Sallen-Key: R1 = 3.9 kOhm, R2 = 3.9 kOhm, C1 = 10 nF, C2 = 10 nF; Rf = 5.6 kOhm, Rg = 9.1 kOhm; LM358 (A0 = 1e5, GBW = 1 MHz, Rout = 75 ohm)",
+      "reasoning": "Initial second-order active design used E12 values for the filter network and selected feedback resistance to approach Butterworth damping. Simulation met the frequency and attenuation targets, but pytest rejected Rg = 9.1 kOhm because it is not an E12 value.",
+      "simulated_f3db_hz": 4160.484,
+      "simulated_vdb_pass_db": 4.165412,
+      "simulated_vdb_peak_db": 4.176931,
+      "simulated_vdb_stop_db": -27.43728,
+      "simulated_attenuation_db": 31.602692,
+      "meaning": "The cutoff is 4.01% above target and stopband attenuation is 31.60 dB; simulation meets the electrical limits, but the 9.1 kOhm feedback resistor violates the E12 contract.",
       "passed": false
     },
     {
-      "components": "Sallen-Key: R1 = 330 ohm, R2 = 330 ohm, C1 = 2.7 nF, C2 = 4.7 nF; Rf = 15 kOhm, Rg = 10 kOhm (nominal gain 2.5 V/V); NE5532 (A0 = 1e5, GBW = 10 MHz, Rout = 20 ohm)",
-      "reasoning": "Upgraded to the higher-GBW op-amp after the first simulation exposed high-frequency feedthrough. Stopband and ripple now pass, but the measured cutoff is just above the allowed 126 kHz upper limit, requiring an E12 resistor-ratio adjustment.",
-      "simulated_f3db_hz": 127219.0,
-      "simulated_vdb_pass_db": 7.958531,
-      "simulated_vdb_peak_db": 7.958574,
-      "simulated_vdb_stop_db": -30.01334,
-      "meaning": "Passband gain and attenuation pass, but the cutoff is 6.02% above the 120 kHz target.",
-      "passed": false
-    },
-    {
-      "components": "Sallen-Key: R1 = 390 ohm, R2 = 330 ohm, C1 = 2.7 nF, C2 = 4.7 nF; Rf = 15 kOhm, Rg = 10 kOhm (nominal gain 2.5 V/V); NE5532 (A0 = 1e5, GBW = 10 MHz, Rout = 20 ohm)",
-      "reasoning": "Changed the E12 resistor ratio to lower the cutoff into tolerance and restore the stage damping while preserving the nominal 2.5 V/V gain.",
-      "simulated_f3db_hz": 124443.1,
-      "simulated_vdb_pass_db": 7.958629,
-      "simulated_vdb_peak_db": 7.976134,
-      "simulated_vdb_stop_db": -31.44970,
-      "meaning": "The cutoff is 3.70% above target; passband gain is 7.96 dB, peak ripple is 0.02 dB, and the 1.2 MHz output is 39.41 dB below passband, meeting all requirements.",
+      "components": "Sallen-Key: R1 = 3.9 kOhm, R2 = 3.9 kOhm, C1 = 10 nF, C2 = 10 nF; Rf = 6.8 kOhm, Rg = 12 kOhm; LM358 (A0 = 1e5, GBW = 1 MHz, Rout = 75 ohm)",
+      "reasoning": "Replaced the non-E12 feedback pair with E12 values that retain near-Butterworth damping. The final SPICE simulation and contract test pass.",
+      "simulated_f3db_hz": 4021.327,
+      "simulated_vdb_pass_db": 3.899374,
+      "simulated_vdb_peak_db": 3.899387,
+      "simulated_vdb_stop_db": -27.71286,
+      "simulated_attenuation_db": 31.612234,
+      "meaning": "The cutoff is 0.53% above target, passband peaking is negligible, and attenuation at 25 kHz is 31.61 dB relative to the passband, exceeding the 26 dB minimum.",
       "passed": true
     }
   ]

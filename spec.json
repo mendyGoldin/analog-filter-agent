@@ -1,7 +1,6 @@
 {
-  "target_hz": 120000.0,
+  "target_hz": 4000.0,
   "tolerance_pct": 5.0,
-  "stopband_hz": 1200000.0,
-  "min_atten_db": 32.0,
-  "gain_db": 8.0
+  "stopband_hz": 25000.0,
+  "min_atten_db": 26.0
 }
