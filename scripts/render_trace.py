@@ -63,15 +63,16 @@ def parse_netlist(cir_path: Path):
     return resistors, capacitors, amps, opamp_specs, raw
 
 
-def detect_topology_name(resistors, capacitors, amps) -> str:
+def detect_topology_name(resistors, capacitors, amps, filter_type: str) -> str:
+    ft = "High-Pass" if filter_type == "highpass" else "Low-Pass"
     if not amps:
-        return f"{len(capacitors)}-Order Passive RC"
+        return f"{len(capacitors)}-Order Passive {'CR' if filter_type == 'highpass' else 'RC'} ({ft})"
     if len(amps) >= 2:
-        return f"Multi-Stage Active Cascade ({len(amps)} Op-Amps, Order {len(capacitors)})"
+        return f"Multi-Stage {ft} Cascade ({len(amps)} Op-Amps, Order {len(capacitors)})"
     is_mfb = amps[0][1] in ("0", "gnd")
-    base = "Active Multiple Feedback (MFB — Inverting)" if is_mfb else "Active Sallen-Key (Non-Inverting)"
+    base = f"Active {ft} MFB (Inverting)" if is_mfb else f"Active {ft} Sallen-Key (Non-Inverting)"
     if len(capacitors) >= 3:
-        return f"3rd-Order Cascaded ({base} + RC)"
+        return f"3rd-Order Cascaded ({base} + 1st-Order)"
     return f"2nd-Order {base}"
 
 
@@ -92,6 +93,7 @@ def diagnose_issue(rec: dict, spec: dict, order_num: int) -> str:
         return ""
     m = rec.get("metrics", {})
     raw_fail = (rec.get("failure_reason") or "").splitlines()[0].strip()
+    filter_type = spec.get("filter_type", "lowpass").lower()
     target = float(spec.get("target_hz", 1000.0))
     tol = float(spec.get("tolerance_pct", 5.0))
     gain_req = float(spec.get("gain_db", 0.0))
@@ -101,8 +103,9 @@ def diagnose_issue(rec: dict, spec: dict, order_num: int) -> str:
     reasons = []
     f_sim = m.get("f_3db")
     if f_sim is None:
+        crossing = "rose to -3 dB below passband" if filter_type == "highpass" else "dropped 3 dB below passband"
         reasons.append(
-            "<strong>Missing -3 dB Crossing:</strong> The response never dropped 3 dB below the passband level within the simulated frequency sweep (or <code>.meas f_3db</code> failed to trigger)."
+            f"<strong>Missing -3 dB Crossing:</strong> The response never {crossing} within the simulated frequency sweep (or <code>.meas f_3db</code> failed to trigger)."
         )
     else:
         err_pct = (f_sim - target) / target * 100.0
@@ -110,21 +113,21 @@ def diagnose_issue(rec: dict, spec: dict, order_num: int) -> str:
             direction = "too low (shifted left)" if err_pct < 0 else "too high (shifted right)"
             reasons.append(
                 f"<strong>Cutoff Frequency Mismatch:</strong> Measured <code>f_-3dB = {f_sim:.1f} Hz</code> ({err_pct:+.2f}%), which is {direction} outside the allowed ±{tol:.1f}% window "
-                f"([{target*(1-tol/100):.0f}, {target*(1+tol/100):.0f}] Hz) due to coarse E12 discretization or op-amp GBW phase lag."
+                f"([{target*(1-tol/100):.0f}, {target*(1+tol/100):.0f}] Hz)."
             )
 
     if "vdb_pass" in m:
         g_err = m["vdb_pass"] - gain_req
         if abs(g_err) > 0.5:
             reasons.append(
-                f"<strong>Passband Gain Error:</strong> Measured DC/passband gain is <code>{m['vdb_pass']:.2f} dB</code> vs. target <code>{gain_req:.2f} dB</code> ({g_err:+.2f} dB offset)."
+                f"<strong>Passband Gain Error:</strong> Measured passband gain is <code>{m['vdb_pass']:.2f} dB</code> vs. target <code>{gain_req:.2f} dB</code> ({g_err:+.2f} dB offset)."
             )
 
     if "vdb_peak" in m and "vdb_pass" in m:
         ripple = m["vdb_peak"] - m["vdb_pass"]
         if ripple > 1.0:
             reasons.append(
-                f"<strong>Excessive Passband Peaking / Ripple:</strong> Peak resonant hump reached <code>{ripple:.2f} dB</code> above passband (limit is <code>1.00 dB</code>), indicating an overly high Q factor or insufficient op-amp phase margin."
+                f"<strong>Excessive Passband Peaking / Ripple:</strong> Peak resonant hump reached <code>{ripple:.2f} dB</code> above passband (limit is <code>1.00 dB</code>)."
             )
 
     if stop_hz and min_atten and "vdb_stop" in m and "vdb_pass" in m:
@@ -133,7 +136,7 @@ def diagnose_issue(rec: dict, spec: dict, order_num: int) -> str:
             deficit = float(min_atten) - atten
             reasons.append(
                 f"<strong>Insufficient Stopband Attenuation:</strong> Achieved only <code>{atten:.2f} dB</code> attenuation at {format_freq_label(float(stop_hz))}, falling short of the <code>{float(min_atten):.1f} dB</code> target by <code>{deficit:.2f} dB</code> "
-                f"(a {order_num}-order roll-off slope is not steep enough)."
+                f"(a {order_num}-order slope is not steep enough)."
             )
 
     if not reasons and raw_fail:
@@ -144,7 +147,7 @@ def diagnose_issue(rec: dict, spec: dict, order_num: int) -> str:
     return "<ul style='margin:0.35rem 0 0 1.2rem; padding:0;'>" + "".join(f"<li>{r}</li>" for r in reasons) + "</ul>"
 
 
-def render_schematic_svg(resistors, capacitors, amps, opamp_specs) -> str:
+def render_schematic_svg(resistors, capacitors, amps, opamp_specs, filter_type: str) -> str:
     if not resistors and not capacitors:
         return '<p style="color:#64748b;">No components parsed.</p>'
 
@@ -191,6 +194,54 @@ def render_schematic_svg(resistors, capacitors, amps, opamp_specs) -> str:
         spec_label = compute_opamp_label(opamp_specs)
         is_mfb = amp[1] in ("0", "gnd")
 
+        # High-Pass Sallen-Key (series C1, C2; shunt R2; feedback R1)
+        if filter_type == "highpass" and not is_mfb:
+            svg = ['<svg viewBox="0 0 740 295">']
+            svg.append('<circle cx="45" cy="90" r="4" fill="#0f172a"/><text x="15" y="94" font-size="13" font-weight="bold">Vin</text>')
+            svg.append('<line x1="45" y1="90" x2="135" y2="90" stroke="#0f172a" stroke-width="2"/>')
+            # C1 series
+            svg.append('<line x1="135" y1="74" x2="135" y2="106" stroke="#16a34a" stroke-width="3"/>')
+            svg.append('<line x1="145" y1="74" x2="145" y2="106" stroke="#16a34a" stroke-width="3"/>')
+            svg.append(f'<text x="140" y="66" text-anchor="middle" font-size="11" font-weight="bold" fill="#166534">{c_list[0] if len(c_list)>0 else "C1"}</text>')
+            svg.append('<line x1="145" y1="90" x2="275" y2="90" stroke="#0f172a" stroke-width="2"/>')
+            # C2 series
+            svg.append('<line x1="275" y1="74" x2="275" y2="106" stroke="#16a34a" stroke-width="3"/>')
+            svg.append('<line x1="285" y1="74" x2="285" y2="106" stroke="#16a34a" stroke-width="3"/>')
+            svg.append(f'<text x="280" y="66" text-anchor="middle" font-size="11" font-weight="bold" fill="#166534">{c_list[1] if len(c_list)>1 else "C2"}</text>')
+            svg.append('<line x1="285" y1="90" x2="415" y2="90" stroke="#0f172a" stroke-width="2"/>')
+            # Feedback R1 from mid-node to out
+            svg.append('<polyline points="210,90 210,36 330,36" fill="none" stroke="#2563eb" stroke-width="2"/>')
+            svg.append('<rect x="330" y="23" width="90" height="26" fill="#eff6ff" stroke="#2563eb" stroke-width="2" rx="4"/>')
+            svg.append(f'<text x="375" y="40" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e3a8a">{r_list[0] if len(r_list)>0 else "R1"}</text>')
+            svg.append('<polyline points="420,36 560,36 560,110" fill="none" stroke="#2563eb" stroke-width="2"/>')
+            # Shunt R2 to ground
+            svg.append('<line x1="355" y1="90" x2="355" y2="122" stroke="#2563eb" stroke-width="2"/>')
+            svg.append('<rect x="315" y="122" width="80" height="26" fill="#eff6ff" stroke="#2563eb" stroke-width="2" rx="4"/>')
+            svg.append(f'<text x="355" y="139" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e3a8a">{r_list[1] if len(r_list)>1 else "R2"}</text>')
+            svg.append('<line x1="355" y1="148" x2="355" y2="175" stroke="#0f172a" stroke-width="2"/>')
+            svg.append('<line x1="341" y1="175" x2="369" y2="175" stroke="#0f172a" stroke-width="2"/>')
+            # Op-Amp
+            svg.append('<polygon points="415,60 415,160 535,110" fill="#fefce8" stroke="#ca8a04" stroke-width="2.5"/>')
+            svg.append('<text x="427" y="93" font-size="14" font-weight="bold" fill="#854d0e">+</text>')
+            svg.append('<text x="427" y="137" font-size="14" font-weight="bold" fill="#854d0e">-</text>')
+            svg.append(f'<text x="467" y="107" text-anchor="middle" font-size="11" font-weight="bold" fill="#854d0e">{amp[4]}</text>')
+            svg.append(f'<text x="475" y="175" text-anchor="middle" font-size="10" font-weight="bold" fill="#92400e">[{spec_label}]</text>')
+            # Gain feedback
+            rf_label = r_list[2] if len(r_list) > 2 else "RF=0 (Unity)"
+            svg.append('<polyline points="415,131 392,131 392,215 435,215" fill="none" stroke="#7c3aed" stroke-width="2"/>')
+            svg.append('<rect x="435" y="201" width="90" height="26" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2" rx="4"/>')
+            svg.append(f'<text x="480" y="218" text-anchor="middle" font-size="11" font-weight="bold" fill="#5b21b6">{rf_label}</text>')
+            svg.append('<polyline points="525,215 560,215 560,110" fill="none" stroke="#7c3aed" stroke-width="2"/>')
+            if len(r_list) > 3:
+                svg.append('<line x1="392" y1="215" x2="392" y2="235" stroke="#7c3aed" stroke-width="2"/>')
+                svg.append('<rect x="347" y="235" width="90" height="26" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2" rx="4"/>')
+                svg.append(f'<text x="392" y="252" text-anchor="middle" font-size="11" font-weight="bold" fill="#5b21b6">{r_list[3]}</text>')
+                svg.append('<line x1="392" y1="261" x2="392" y2="280" stroke="#0f172a" stroke-width="2"/>')
+                svg.append('<line x1="378" y1="280" x2="406" y2="280" stroke="#0f172a" stroke-width="2"/>')
+            svg.append('<line x1="535" y1="110" x2="630" y2="110" stroke="#0f172a" stroke-width="2"/>')
+            svg.append('<circle cx="630" cy="110" r="4" fill="#0f172a"/><text x="642" y="114" font-size="13" font-weight="bold">Vout</text></svg>')
+            return "\n".join(svg)
+
         if is_mfb:
             svg = ['<svg viewBox="0 0 760 285">']
             svg.append('<circle cx="40" cy="130" r="4" fill="#0f172a"/><text x="12" y="134" font-size="13" font-weight="bold">Vin</text>')
@@ -202,25 +253,21 @@ def render_schematic_svg(resistors, capacitors, amps, opamp_specs) -> str:
             svg.append('<rect x="265" y="116" width="85" height="28" fill="#eff6ff" stroke="#2563eb" stroke-width="2" rx="4"/>')
             svg.append(f'<text x="307" y="134" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e3a8a">{r_list[1] if len(r_list)>1 else "R2"}</text>')
             svg.append('<line x1="350" y1="130" x2="415" y2="130" stroke="#0f172a" stroke-width="2"/>')
-
             svg.append('<polyline points="225,130 225,40 340,40" fill="none" stroke="#7c3aed" stroke-width="2"/>')
             svg.append('<rect x="340" y="26" width="95" height="28" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2" rx="4"/>')
             svg.append(f'<text x="387" y="44" text-anchor="middle" font-size="11" font-weight="bold" fill="#5b21b6">{r_list[2] if len(r_list)>2 else "R3"}</text>')
             svg.append('<polyline points="435,40 570,40 570,150" fill="none" stroke="#7c3aed" stroke-width="2"/>')
-
             svg.append('<polyline points="385,130 385,84 455,84" fill="none" stroke="#16a34a" stroke-width="2"/>')
             svg.append('<line x1="455" y1="72" x2="455" y2="96" stroke="#16a34a" stroke-width="3"/>')
             svg.append('<line x1="464" y1="72" x2="464" y2="96" stroke="#16a34a" stroke-width="3"/>')
             svg.append(f'<text x="460" y="66" text-anchor="middle" font-size="11" font-weight="bold" fill="#166534">{c_list[1] if len(c_list)>1 else "C2"}</text>')
             svg.append('<polyline points="464,84 570,84" fill="none" stroke="#16a34a" stroke-width="2"/>')
-
             svg.append('<line x1="225" y1="130" x2="225" y2="180" stroke="#16a34a" stroke-width="2"/>')
             svg.append('<line x1="209" y1="180" x2="241" y2="180" stroke="#16a34a" stroke-width="3"/>')
             svg.append('<line x1="209" y1="189" x2="241" y2="189" stroke="#16a34a" stroke-width="3"/>')
             svg.append(f'<text x="200" y="188" text-anchor="end" font-size="11" font-weight="bold" fill="#166534">{c_list[0] if len(c_list)>0 else "C1"}</text>')
             svg.append('<line x1="225" y1="189" x2="225" y2="215" stroke="#0f172a" stroke-width="2"/>')
             svg.append('<line x1="211" y1="215" x2="239" y2="215" stroke="#0f172a" stroke-width="2"/>')
-
             svg.append('<polygon points="415,100 415,200 535,150" fill="#fefce8" stroke="#ca8a04" stroke-width="2.5"/>')
             svg.append('<text x="427" y="134" font-size="15" font-weight="bold" fill="#854d0e">-</text>')
             svg.append('<text x="427" y="178" font-size="14" font-weight="bold" fill="#854d0e">+</text>')
@@ -228,14 +275,14 @@ def render_schematic_svg(resistors, capacitors, amps, opamp_specs) -> str:
             svg.append(f'<text x="475" y="218" text-anchor="middle" font-size="10" font-weight="bold" fill="#92400e">[{spec_label}]</text>')
             svg.append('<polyline points="415,173 390,173 390,200" fill="none" stroke="#0f172a" stroke-width="2"/>')
             svg.append('<line x1="378" y1="200" x2="402" y2="200" stroke="#0f172a" stroke-width="2"/>')
-
             svg.append('<line x1="535" y1="150" x2="645" y2="150" stroke="#0f172a" stroke-width="2"/>')
             if len(r_list) > 3 or len(c_list) > 2:
                 extra = " + ".join(r_list[3:] + c_list[2:])
-                svg.append(f'<text x="585" y="250" text-anchor="middle" font-size="11" font-weight="bold" fill="#0f766e">3rd-Order RC Post-Stage: {extra}</text>')
+                svg.append(f'<text x="585" y="250" text-anchor="middle" font-size="11" font-weight="bold" fill="#0f766e">3rd-Order Post-Stage: {extra}</text>')
             svg.append('<circle cx="645" cy="150" r="4" fill="#0f172a"/><text x="657" y="154" font-size="13" font-weight="bold">Vout</text></svg>')
             return "\n".join(svg)
 
+        # Low-Pass Sallen-Key
         svg = ['<svg viewBox="0 0 740 295">']
         svg.append('<circle cx="45" cy="90" r="4" fill="#0f172a"/><text x="15" y="94" font-size="13" font-weight="bold">Vin</text>')
         svg.append('<line x1="45" y1="90" x2="105" y2="90" stroke="#0f172a" stroke-width="2"/>')
@@ -245,74 +292,86 @@ def render_schematic_svg(resistors, capacitors, amps, opamp_specs) -> str:
         svg.append('<rect x="245" y="76" width="90" height="28" fill="#eff6ff" stroke="#2563eb" stroke-width="2" rx="4"/>')
         svg.append(f'<text x="290" y="94" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e3a8a">{r_list[1] if len(r_list)>1 else "R2"}</text>')
         svg.append('<line x1="335" y1="90" x2="415" y2="90" stroke="#0f172a" stroke-width="2"/>')
-
         svg.append('<polyline points="220,90 220,40 355,40" fill="none" stroke="#16a34a" stroke-width="2"/>')
         svg.append('<line x1="355" y1="26" x2="355" y2="54" stroke="#16a34a" stroke-width="3"/>')
         svg.append('<line x1="365" y1="26" x2="365" y2="54" stroke="#16a34a" stroke-width="3"/>')
         svg.append(f'<text x="360" y="20" text-anchor="middle" font-size="11" font-weight="bold" fill="#166534">{c_list[0] if len(c_list)>0 else "C1"}</text>')
         svg.append('<polyline points="365,40 560,40 560,110" fill="none" stroke="#16a34a" stroke-width="2"/>')
-
         svg.append('<line x1="372" y1="90" x2="372" y2="140" stroke="#16a34a" stroke-width="2"/>')
         svg.append('<line x1="356" y1="140" x2="388" y2="140" stroke="#16a34a" stroke-width="3"/>')
         svg.append('<line x1="356" y1="149" x2="388" y2="149" stroke="#16a34a" stroke-width="3"/>')
         svg.append(f'<text x="348" y="148" text-anchor="end" font-size="11" font-weight="bold" fill="#166534">{c_list[1] if len(c_list)>1 else "C2"}</text>')
         svg.append('<line x1="372" y1="149" x2="372" y2="175" stroke="#0f172a" stroke-width="2"/>')
         svg.append('<line x1="358" y1="175" x2="386" y2="175" stroke="#0f172a" stroke-width="2"/>')
-
         svg.append('<polygon points="415,60 415,160 535,110" fill="#fefce8" stroke="#ca8a04" stroke-width="2.5"/>')
         svg.append('<text x="427" y="93" font-size="14" font-weight="bold" fill="#854d0e">+</text>')
         svg.append('<text x="427" y="137" font-size="14" font-weight="bold" fill="#854d0e">-</text>')
         svg.append(f'<text x="467" y="107" text-anchor="middle" font-size="11" font-weight="bold" fill="#854d0e">{amp[4]}</text>')
         svg.append(f'<text x="475" y="175" text-anchor="middle" font-size="10" font-weight="bold" fill="#92400e">[{spec_label}]</text>')
-
         rf_label = r_list[2] if len(r_list) > 2 else "RF=0 (Unity)"
         svg.append('<polyline points="415,131 392,131 392,215 435,215" fill="none" stroke="#7c3aed" stroke-width="2"/>')
         svg.append('<rect x="435" y="201" width="90" height="26" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2" rx="4"/>')
         svg.append(f'<text x="480" y="218" text-anchor="middle" font-size="11" font-weight="bold" fill="#5b21b6">{rf_label}</text>')
         svg.append('<polyline points="525,215 560,215 560,110" fill="none" stroke="#7c3aed" stroke-width="2"/>')
-
         if len(r_list) > 3:
-            rg_label = r_list[3]
             svg.append('<line x1="392" y1="215" x2="392" y2="235" stroke="#7c3aed" stroke-width="2"/>')
             svg.append('<rect x="347" y="235" width="90" height="26" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2" rx="4"/>')
-            svg.append(f'<text x="392" y="252" text-anchor="middle" font-size="11" font-weight="bold" fill="#5b21b6">{rg_label}</text>')
+            svg.append(f'<text x="392" y="252" text-anchor="middle" font-size="11" font-weight="bold" fill="#5b21b6">{r_list[3]}</text>')
             svg.append('<line x1="392" y1="261" x2="392" y2="280" stroke="#0f172a" stroke-width="2"/>')
             svg.append('<line x1="378" y1="280" x2="406" y2="280" stroke="#0f172a" stroke-width="2"/>')
-
         svg.append('<line x1="535" y1="110" x2="630" y2="110" stroke="#0f172a" stroke-width="2"/>')
         svg.append('<circle cx="630" cy="110" r="4" fill="#0f172a"/><text x="642" y="114" font-size="13" font-weight="bold">Vout</text></svg>')
         return "\n".join(svg)
 
+    # Passive CR (High-Pass) vs Passive RC (Low-Pass)
     svg = ['<svg viewBox="0 0 680 180">']
     svg.append('<circle cx="55" cy="70" r="4" fill="#0f172a"/><text x="20" y="74" font-size="13" font-weight="bold">Vin</text>')
-    x = 110
-    svg.append(f'<line x1="55" y1="70" x2="{x}" y2="70" stroke="#0f172a" stroke-width="2"/>')
-    for r in resistors:
-        svg.append(f'<rect x="{x}" y="56" width="90" height="28" fill="#eff6ff" stroke="#2563eb" stroke-width="2" rx="4"/>')
-        svg.append(f'<text x="{x+45}" y="74" text-anchor="middle" font-size="12" font-weight="bold" fill="#1e3a8a">{r[0]}={r[3]}</text>')
-        x += 110
-        svg.append(f'<line x1="{x-20}" y1="70" x2="{x}" y2="70" stroke="#0f172a" stroke-width="2"/>')
-    for idx, c in enumerate(capacitors):
-        cx = 220 + idx * 140
-        svg.append(f'<line x1="{cx}" y1="70" x2="{cx}" y2="110" stroke="#16a34a" stroke-width="2"/>')
-        svg.append(f'<line x1="{cx-14}" y1="110" x2="{cx+14}" y2="110" stroke="#16a34a" stroke-width="3"/>')
-        svg.append(f'<line x1="{cx-14}" y1="118" x2="{cx+14}" y2="118" stroke="#16a34a" stroke-width="3"/>')
-        svg.append(f'<text x="{cx+18}" y="118" font-size="12" font-weight="bold" fill="#166534">{c[0]}={c[3]}</text>')
-        svg.append(f'<line x1="{cx}" y1="118" x2="{cx}" y2="145" stroke="#0f172a" stroke-width="2"/>')
-        svg.append(f'<line x1="{cx-12}" y1="145" x2="{cx+12}" y2="145" stroke="#0f172a" stroke-width="2"/>')
-    svg.append(f'<line x1="{x}" y1="70" x2="560" y2="70" stroke="#0f172a" stroke-width="2"/>')
+    if filter_type == "highpass":
+        svg.append('<line x1="55" y1="70" x2="180" y2="70" stroke="#0f172a" stroke-width="2"/>')
+        svg.append('<line x1="180" y1="54" x2="180" y2="86" stroke="#16a34a" stroke-width="3"/>')
+        svg.append('<line x1="190" y1="54" x2="190" y2="86" stroke="#16a34a" stroke-width="3"/>')
+        svg.append(f'<text x="185" y="45" text-anchor="middle" font-size="12" font-weight="bold" fill="#166534">{capacitors[0][0]}={capacitors[0][3]}</text>')
+        svg.append('<line x1="190" y1="70" x2="560" y2="70" stroke="#0f172a" stroke-width="2"/>')
+        svg.append('<line x1="330" y1="70" x2="330" y2="102" stroke="#2563eb" stroke-width="2"/>')
+        svg.append('<rect x="285" y="102" width="90" height="26" fill="#eff6ff" stroke="#2563eb" stroke-width="2" rx="4"/>')
+        svg.append(f'<text x="330" y="119" text-anchor="middle" font-size="12" font-weight="bold" fill="#1e3a8a">{resistors[0][0]}={resistors[0][3]}</text>')
+        svg.append('<line x1="330" y1="128" x2="330" y2="152" stroke="#0f172a" stroke-width="2"/>')
+        svg.append('<line x1="316" y1="152" x2="344" y2="152" stroke="#0f172a" stroke-width="2"/>')
+    else:
+        x = 110
+        svg.append(f'<line x1="55" y1="70" x2="{x}" y2="70" stroke="#0f172a" stroke-width="2"/>')
+        for r in resistors:
+            svg.append(f'<rect x="{x}" y="56" width="90" height="28" fill="#eff6ff" stroke="#2563eb" stroke-width="2" rx="4"/>')
+            svg.append(f'<text x="{x+45}" y="74" text-anchor="middle" font-size="12" font-weight="bold" fill="#1e3a8a">{r[0]}={r[3]}</text>')
+            x += 110
+            svg.append(f'<line x1="{x-20}" y1="70" x2="{x}" y2="70" stroke="#0f172a" stroke-width="2"/>')
+        for idx, c in enumerate(capacitors):
+            cx = 220 + idx * 140
+            svg.append(f'<line x1="{cx}" y1="70" x2="{cx}" y2="110" stroke="#16a34a" stroke-width="2"/>')
+            svg.append(f'<line x1="{cx-14}" y1="110" x2="{cx+14}" y2="110" stroke="#16a34a" stroke-width="3"/>')
+            svg.append(f'<line x1="{cx-14}" y1="118" x2="{cx+14}" y2="118" stroke="#16a34a" stroke-width="3"/>')
+            svg.append(f'<text x="{cx+18}" y="118" font-size="12" font-weight="bold" fill="#166534">{c[0]}={c[3]}</text>')
+            svg.append(f'<line x1="{cx}" y1="118" x2="{cx}" y2="145" stroke="#0f172a" stroke-width="2"/>')
+            svg.append(f'<line x1="{cx-12}" y1="145" x2="{cx+12}" y2="145" stroke="#0f172a" stroke-width="2"/>')
+        svg.append(f'<line x1="{x}" y1="70" x2="560" y2="70" stroke="#0f172a" stroke-width="2"/>')
     svg.append('<circle cx="560" cy="70" r="4" fill="#0f172a"/><text x="572" y="74" font-size="13" font-weight="bold">Vout</text></svg>')
     return "\n".join(svg)
 
 
 def render_single_bode_svg(bode_path: Path, spec: dict, metrics: dict, color: str) -> str:
+    filter_type = spec.get("filter_type", "lowpass").lower()
     target = float(spec.get("target_hz", 1000.0))
     gain_db = float(spec.get("gain_db", 0.0))
     stop_hz = spec.get("stopband_hz")
     min_atten = spec.get("min_atten_db")
 
-    f_max_exp = math.ceil(math.log10(max(target * 15.0, float(stop_hz or target) * 2.0)))
-    f_min_exp = f_max_exp - 3.0
+    if filter_type == "highpass":
+        f_min_exp = math.floor(math.log10(min(target / 15.0, float(stop_hz or target) / 2.0)))
+        f_max_exp = f_min_exp + 3.0
+    else:
+        f_max_exp = math.ceil(math.log10(max(target * 15.0, float(stop_hz or target) * 2.0)))
+        f_min_exp = f_max_exp - 3.0
+
     decades = 3.0
     y_top_db = gain_db + 6.0
     y_span_db = 70.0
@@ -342,7 +401,6 @@ def render_single_bode_svg(bode_path: Path, spec: dict, metrics: dict, color: st
     y_40db = map_y(gain_db - 40.0)
 
     svg = ['<svg viewBox="0 0 760 278">']
-    # Horizontal reference lines
     svg.append(f'<line x1="68" y1="{y_pass:.1f}" x2="720" y2="{y_pass:.1f}" stroke="#cbd5e1" />')
     svg.append(f'<line x1="68" y1="{y_3db:.1f}" x2="720" y2="{y_3db:.1f}" stroke="#94a3b8" stroke-dasharray="5,5" />')
     svg.append(f'<line x1="68" y1="{y_40db:.1f}" x2="720" y2="{y_40db:.1f}" stroke="#e2e8f0" stroke-dasharray="3,3" />')
@@ -350,29 +408,26 @@ def render_single_bode_svg(bode_path: Path, spec: dict, metrics: dict, color: st
     svg.append(f'<text x="8" y="{y_3db+4:.1f}" font-size="11" fill="#475569">-3 dB</text>')
     svg.append(f'<text x="8" y="{y_40db+4:.1f}" font-size="11" fill="#475569">-40 dB</text>')
 
-    # Target cutoff vertical marker
     if f_min_exp <= math.log10(target) <= f_max_exp:
         tx_target = map_x(target)
         svg.append(f'<line x1="{tx_target:.1f}" y1="16" x2="{tx_target:.1f}" y2="245" stroke="#0284c7" stroke-dasharray="4,4" />')
         svg.append(f'<text x="{tx_target:.1f}" y="13" text-anchor="middle" font-size="10" font-weight="bold" fill="#0369a1">Target fc ({format_freq_label(target)})</text>')
 
-    # Stopband requirement marker
     if stop_hz and min_atten and f_min_exp <= math.log10(float(stop_hz)) <= f_max_exp:
         sx = map_x(float(stop_hz))
         sy = min(245.0, max(16.0, map_y(gain_db - float(min_atten))))
+        anchor = "start" if filter_type == "highpass" else "end"
+        dx = 6 if filter_type == "highpass" else -6
         svg.append(f'<circle cx="{sx:.1f}" cy="{sy:.1f}" r="4.5" fill="none" stroke="#dc2626" stroke-width="2" />')
-        svg.append(f'<text x="{sx-6:.1f}" y="{sy-7:.1f}" text-anchor="end" font-size="10" font-weight="bold" fill="#b91c1c">Stopband Goal (-{float(min_atten):.0f} dB)</text>')
+        svg.append(f'<text x="{sx+dx:.1f}" y="{sy-7:.1f}" text-anchor="{anchor}" font-size="10" font-weight="bold" fill="#b91c1c">Stopband Goal (-{float(min_atten):.0f} dB)</text>')
 
-    # Frequency axis ticks
     for d in range(4):
         tx = 68.0 + (d / 3.0) * 652.0
         svg.append(f'<text x="{tx:.0f}" y="266" text-anchor="middle" font-size="11" fill="#475569">{format_freq_label(10 ** (f_min_exp + d))}</text>')
 
-    # Actual simulated curve
     if pts:
         svg.append(f'<polyline fill="none" stroke="{color}" stroke-width="2.8" points="{" ".join(pts)}" />')
 
-    # Measured -3dB dot on curve
     f_sim = metrics.get("f_3db")
     if f_sim and f_min_exp <= math.log10(float(f_sim)) <= f_max_exp:
         mx = map_x(float(f_sim))
@@ -386,6 +441,7 @@ def render_single_bode_svg(bode_path: Path, spec: dict, metrics: dict, color: st
 def main() -> None:
     spec = json.loads(SPEC_FILE.read_text(encoding="utf-8")) if SPEC_FILE.exists() else {}
     notes = json.loads(NOTES_FILE.read_text(encoding="utf-8")) if NOTES_FILE.exists() else {}
+    filter_type = spec.get("filter_type", "lowpass").lower()
     target = float(spec.get("target_hz", 1000.0))
 
     trace_files = sorted(TRACES_DIR.glob("iter_*.json"), key=lambda p: int(p.stem.split("_")[1]))
@@ -400,14 +456,14 @@ def main() -> None:
 
         cir_path = Path(rec["cir_file"])
         resistors, capacitors, amps, opamp_specs, raw_netlist = parse_netlist(cir_path)
-        topo_name = detect_topology_name(resistors, capacitors, amps)
+        topo_name = detect_topology_name(resistors, capacitors, amps, filter_type)
         comp_summary = ", ".join([f"{r[0]}={r[3]}" for r in resistors] + [f"{c[0]}={c[3]}" for c in capacitors])
         if amps:
             amp_names = "/".join(dict.fromkeys(a[4] for a in amps))
             comp_summary += f" | Op-Amp ({len(amps)}x): {amp_names} ({compute_opamp_label(opamp_specs)})"
 
         last_netlist = raw_netlist
-        schematic_svg = render_schematic_svg(resistors, capacitors, amps, opamp_specs)
+        schematic_svg = render_schematic_svg(resistors, capacitors, amps, opamp_specs, filter_type)
         m = rec.get("metrics", {})
         bode_svg = render_single_bode_svg(Path(rec["bode_file"]), spec, m, color)
 
