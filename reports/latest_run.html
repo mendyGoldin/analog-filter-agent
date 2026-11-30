@@ -1,54 +1,127 @@
 <!doctype html>
-<html lang="he" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8" />
 <title>Filter Designer — Visual Run Report</title>
 <style>
-  body { font-family: system-ui, sans-serif; max-width: 860px; margin: 2rem auto; background: #f8fafc; color: #0f172a; padding: 0 1rem; }
-  .box { background: #fff; border-radius: 10px; padding: 1.25rem; margin-bottom: 1rem; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
-  .card { background: #fff; border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 0.9rem; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
-  svg { width: 100%; height: auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; }
+  body { font-family: system-ui, -apple-system, sans-serif; max-width: 920px; margin: 2rem auto; background: #f1f5f9; color: #0f172a; padding: 0 1rem; line-height: 1.5; }
+  .panel { background: #ffffff; border-radius: 12px; padding: 1.4rem; margin-bottom: 1.2rem; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+  .card { background: #ffffff; border-radius: 10px; padding: 1.2rem 1.4rem; margin-bottom: 1rem; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+  .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem; }
+  .card-header h3 { margin: 0; }
+  .badge { padding: 0.25rem 0.65rem; border-radius: 999px; font-size: 0.85rem; font-weight: 600; }
+  svg { width: 100%; height: auto; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; }
+  pre { background: #0f172a; color: #e2e8f0; padding: 0.9rem; border-radius: 8px; overflow-x: auto; font-size: 0.85rem; }
+  code { background: #f8fafc; padding: 0.15rem 0.4rem; border-radius: 4px; border: 1px solid #e2e8f0; }
 </style>
 </head>
 <body>
-  <h1>דוח ריצה ויזואלי — filter-designer</h1>
-  <div class="box">
-    <p><strong>הבקשה המקורית:</strong> Design a passive first-order RC low-pass filter with a corner at 1 kHz</p>
-    <p><strong>תרגום מילון מונחים (GLOSSARY.md):</strong> corner -> cutoff frequency (f_-3dB = 1000 Hz)</p>
-    <p><strong>טווח קבלה במפרט (tests/):</strong> 950 Hz – 1050 Hz</p>
+  <h1>Visual Execution Report — filter-designer Agent</h1>
+
+  <div class="panel">
+    <h3>1. Request &amp; Glossary Normalization</h3>
+    <p><strong>Original Prompt:</strong> Design a low-pass filter with a corner at 4.2 kHz and at least 32 dB attenuation at 42 kHz.</p>
+    <p><strong>GLOSSARY.md Mapping:</strong> corner -> cutoff frequency (f_-3dB = 4200 Hz)</p>
+    <p><strong>Target Cutoff Frequency:</strong> <code>4200 Hz</code> (Spec bounds: <code>3990–4410 Hz</code>)</p>
   </div>
 
-  <div class="box">
-    <h3>עקומת תגובה לתדר (Bode Magnitude) לפי איטרציות</h3>
+  <div class="panel">
+    <h3>2. Final Circuit Schematic &amp; SPICE Netlist</h3>
+    <div style="text-align:center;"><svg viewBox="0 0 680 220" style="max-width:680px;">
+<circle cx="55" cy="75" r="4" fill="#0f172a"/>
+<text x="20" y="79" font-size="13" font-weight="bold" fill="#0f172a">Vin</text>
+<line x1="55" y1="75" x2="105" y2="75" stroke="#0f172a" stroke-width="2"/>
+<rect x="105" y="61" width="85" height="28" fill="#eff6ff" stroke="#2563eb" stroke-width="2" rx="4"/>
+<text x="147" y="79" text-anchor="middle" font-size="12" font-weight="bold" fill="#1e3a8a">R1: 15k</text>
+<line x1="190" y1="75" x2="235" y2="75" stroke="#0f172a" stroke-width="2"/>
+<rect x="235" y="61" width="85" height="28" fill="#eff6ff" stroke="#2563eb" stroke-width="2" rx="4"/>
+<text x="277" y="79" text-anchor="middle" font-size="12" font-weight="bold" fill="#1e3a8a">R2: 15k</text>
+<line x1="320" y1="75" x2="375" y2="75" stroke="#0f172a" stroke-width="2"/>
+<polygon points="375,48 375,102 430,75" fill="#f8fafc" stroke="#7c3aed" stroke-width="2"/>
+<text x="394" y="79" font-size="11" font-weight="bold" fill="#5b21b6">E1</text>
+<line x1="430" y1="75" x2="540" y2="75" stroke="#0f172a" stroke-width="2"/>
+<circle cx="540" cy="75" r="4" fill="#0f172a"/>
+<text x="552" y="79" font-size="13" font-weight="bold" fill="#0f172a">Vout</text>
+<line x1="190" y1="75" x2="190" y2="30" stroke="#0f172a" stroke-width="2"/>
+<line x1="190" y1="30" x2="300" y2="30" stroke="#0f172a" stroke-width="2"/>
+<line x1="300" y1="18" x2="300" y2="42" stroke="#16a34a" stroke-width="3"/>
+<line x1="310" y1="18" x2="310" y2="42" stroke="#16a34a" stroke-width="3"/>
+<line x1="310" y1="30" x2="520" y2="30" stroke="#0f172a" stroke-width="2"/>
+<line x1="520" y1="30" x2="520" y2="75" stroke="#0f172a" stroke-width="2"/>
+<text x="305" y="12" text-anchor="middle" font-size="12" font-weight="bold" fill="#166534">C1: 3.9n</text>
+<line x1="320" y1="75" x2="320" y2="120" stroke="#0f172a" stroke-width="2"/>
+<line x1="302" y1="120" x2="338" y2="120" stroke="#16a34a" stroke-width="3"/>
+<line x1="302" y1="130" x2="338" y2="130" stroke="#16a34a" stroke-width="3"/>
+<text x="344" y="129" font-size="12" font-weight="bold" fill="#166534">C2: 1.8n</text>
+<line x1="320" y1="130" x2="320" y2="170" stroke="#0f172a" stroke-width="2"/>
+<line x1="306" y1="170" x2="334" y2="170" stroke="#0f172a" stroke-width="2"/>
+<line x1="311" y1="176" x2="329" y2="176" stroke="#0f172a" stroke-width="2"/>
+</svg></div>
+    <pre>Unity-gain Sallen-Key second-order low-pass, target cutoff frequency 4.2 kHz
+V1 in 0 AC 1
+R1 in n1 15k
+R2 n1 n2 15k
+C1 n1 out 3.9n
+C2 n2 0 1.8n
+E1 out 0 n2 0 1
+
+.control
+ac dec 100 10 100k
+meas ac gain_dc find vm(out) at=10
+meas ac f_3db when vm(out)=0.70710678
+meas ac vdb_stop find vdb(out) at=42k
+print gain_dc
+print f_3db
+print vdb_stop
+.endc
+.end
+</pre>
+  </div>
+
+  <div class="panel">
+    <h3>3. Frequency Response Comparison (Bode Magnitude)</h3>
     <svg viewBox="0 0 780 290">
-      <line x1="60" y1="30" x2="740" y2="30" stroke="#cbd5e1" />
-      <line x1="60" y1="56.4" x2="740" y2="56.4" stroke="#94a3b8" stroke-dasharray="5,5" />
-      <text x="12" y="60" font-size="11" fill="#475569">-3 dB</text>
-      <text x="12" y="34" font-size="11" fill="#475569">0 dB</text>
-      <text x="60" y="272" font-size="11" fill="#475569">100 Hz</text>
-      <text x="385" y="272" font-size="11" fill="#475569">1 kHz</text>
-      <text x="705" y="272" font-size="11" fill="#475569">10 kHz</text>
-      <polyline fill="none" stroke="#dc2626" stroke-width="2.5" points="60.0,30.3 68.5,30.4 77.0,30.4 85.5,30.5 94.0,30.5 102.5,30.6 111.0,30.7 119.5,30.8 128.0,30.8 136.5,30.9 145.0,31.1 153.5,31.2 162.0,31.3 170.5,31.5 179.0,31.7 187.5,31.9 196.0,32.1 204.5,32.3 213.0,32.6 221.5,32.9 230.0,33.3 238.5,33.6 247.0,34.1 255.5,34.5 264.0,35.0 272.5,35.6 281.0,36.2 289.5,36.9 298.0,37.7 306.5,38.5 315.0,39.5 323.5,40.5 332.0,41.6 340.5,42.8 349.0,44.1 357.5,45.5 366.0,47.0 374.5,48.6 383.0,50.4 391.5,52.3 400.0,54.3 408.5,56.4 417.0,58.7 425.5,61.1 434.0,63.6 442.5,66.2 451.0,69.0 459.5,71.8 468.0,74.8 476.5,77.9 485.0,81.1 493.5,84.4 502.0,87.8 510.5,91.3 519.0,94.8 527.5,98.4 536.0,102.1 544.5,105.9 553.0,109.7 561.5,113.6 570.0,117.5 578.5,121.5 587.0,125.5 595.5,129.6 604.0,133.7 612.5,137.8 621.0,142.0 629.5,146.1 638.0,150.3 646.5,154.6 655.0,158.8 663.5,163.1 672.0,167.3 680.5,171.6 689.0,175.9 697.5,180.2 706.0,184.5 714.5,188.9 723.0,193.2 731.5,197.5 740.0,201.9" />
-<polyline fill="none" stroke="#16a34a" stroke-width="2.5" points="60.0,30.4 68.5,30.4 77.0,30.5 85.5,30.5 94.0,30.6 102.5,30.6 111.0,30.7 119.5,30.8 128.0,30.9 136.5,31.0 145.0,31.1 153.5,31.3 162.0,31.4 170.5,31.6 179.0,31.8 187.5,32.0 196.0,32.2 204.5,32.5 213.0,32.8 221.5,33.1 230.0,33.5 238.5,33.9 247.0,34.3 255.5,34.8 264.0,35.4 272.5,36.0 281.0,36.6 289.5,37.4 298.0,38.2 306.5,39.1 315.0,40.0 323.5,41.1 332.0,42.3 340.5,43.5 349.0,44.9 357.5,46.4 366.0,47.9 374.5,49.7 383.0,51.5 391.5,53.4 400.0,55.5 408.5,57.7 417.0,60.1 425.5,62.5 434.0,65.1 442.5,67.8 451.0,70.6 459.5,73.6 468.0,76.6 476.5,79.8 485.0,83.0 493.5,86.4 502.0,89.8 510.5,93.3 519.0,96.9 527.5,100.6 536.0,104.3 544.5,108.1 553.0,112.0 561.5,115.9 570.0,119.9 578.5,123.9 587.0,127.9 595.5,132.0 604.0,136.1 612.5,140.2 621.0,144.4 629.5,148.6 638.0,152.8 646.5,157.0 655.0,161.3 663.5,165.5 672.0,169.8 680.5,174.1 689.0,178.4 697.5,182.7 706.0,187.1 714.5,191.4 723.0,195.7 731.5,200.1 740.0,204.4" />
+      <line x1="70" y1="30" x2="740" y2="30" stroke="#cbd5e1" />
+      <line x1="70" y1="43.2" x2="740" y2="43.2" stroke="#94a3b8" stroke-dasharray="5,5" />
+      <line x1="70" y1="250" x2="740" y2="250" stroke="#cbd5e1" />
+      <text x="18" y="34" font-size="11" fill="#475569">0 dB</text>
+      <text x="18" y="47" font-size="11" fill="#475569">-3 dB</text>
+      <text x="14" y="253" font-size="11" fill="#475569">-50 dB</text>
+      <text x="70" y="272" font-size="11" fill="#475569">100 Hz</text>
+      <text x="293" y="272" font-size="11" fill="#475569">1 kHz</text>
+      <text x="517" y="272" font-size="11" fill="#475569">10 kHz</text>
+      <text x="705" y="272" font-size="11" fill="#475569">100 kHz</text>
+      <polyline fill="none" stroke="#dc2626" stroke-width="2.5" points="70.0,30.0 76.7,30.0 83.4,30.0 90.1,30.0 96.8,30.0 103.5,30.0 110.2,30.0 116.9,30.0 123.6,30.0 130.3,30.0 137.0,30.0 143.7,30.1 150.4,30.1 157.1,30.1 163.8,30.1 170.5,30.1 177.2,30.1 183.9,30.1 190.6,30.1 197.3,30.2 204.0,30.2 210.7,30.2 217.4,30.2 224.1,30.3 230.8,30.3 237.5,30.4 244.2,30.4 250.9,30.5 257.6,30.5 264.3,30.6 271.0,30.7 277.7,30.8 284.4,30.9 291.1,31.1 297.8,31.2 304.5,31.4 311.2,31.6 317.9,31.8 324.6,32.1 331.3,32.4 338.0,32.7 344.7,33.1 351.4,33.5 358.1,33.9 364.8,34.4 371.5,35.0 378.2,35.7 384.9,36.4 391.6,37.2 398.3,38.0 405.0,39.0 411.7,40.0 418.4,41.1 425.1,42.4 431.8,43.7 438.5,45.0 445.2,46.5 451.9,48.1 458.6,49.8 465.3,51.5 472.0,53.3 478.7,55.2 485.4,57.2 492.1,59.2 498.8,61.3 505.5,63.5 512.2,65.7 518.9,68.0 525.6,70.3 532.3,72.6 539.0,75.0 545.7,77.4 552.4,79.8 559.1,82.3 565.8,84.7 572.5,87.2 579.2,89.8 585.9,92.3 592.6,94.8 599.3,97.4 606.0,100.0 612.7,102.5 619.4,105.1 626.1,107.7 632.8,110.3 639.5,112.9 646.2,115.5 652.9,118.1 659.6,120.7 666.3,123.4 673.0,126.0 679.7,128.6 686.4,131.2 693.1,133.9 699.8,136.5 706.5,139.1 713.2,141.7 719.9,144.4 726.6,147.0 733.3,149.6 740.0,152.3" />
+<polyline fill="none" stroke="#16a34a" stroke-width="2.5" points="70.0,30.0 76.7,30.0 83.4,30.0 90.1,30.0 96.8,30.0 103.5,30.0 110.2,30.0 116.9,30.0 123.6,30.0 130.3,30.0 137.0,30.0 143.7,30.0 150.4,30.0 157.1,30.0 163.8,30.0 170.5,30.0 177.2,30.0 183.9,30.0 190.6,30.0 197.3,30.0 204.0,30.0 210.7,30.0 217.4,30.0 224.1,30.0 230.8,30.0 237.5,29.9 244.2,29.9 250.9,29.9 257.6,29.9 264.3,29.9 271.0,29.9 277.7,29.9 284.4,29.9 291.1,29.9 297.8,29.9 304.5,29.9 311.2,29.9 317.9,29.9 324.6,29.9 331.3,30.0 338.0,30.0 344.7,30.1 351.4,30.2 358.1,30.4 364.8,30.6 371.5,30.9 378.2,31.4 384.9,31.9 391.6,32.7 398.3,33.7 405.0,34.9 411.7,36.5 418.4,38.4 425.1,40.6 431.8,43.3 438.5,46.4 445.2,49.8 451.9,53.6 458.6,57.7 465.3,62.0 472.0,66.6 478.7,71.3 485.4,76.2 492.1,81.2 498.8,86.2 505.5,91.3 512.2,96.5 518.9,101.7 525.6,106.9 532.3,112.2 539.0,117.4 545.7,122.7 552.4,128.0 559.1,133.3 565.8,138.6 572.5,143.9 579.2,149.1 585.9,154.4 592.6,159.7 599.3,165.0 606.0,170.3 612.7,175.6 619.4,180.9 626.1,186.1 632.8,191.4 639.5,196.7 646.2,202.0 652.9,207.3 659.6,212.6 666.3,217.9 673.0,223.1 679.7,228.4 686.4,233.7 693.1,239.0 699.8,244.3 706.5,249.5 713.2,254.8 719.9,260.1 726.6,265.4 733.3,270.7 740.0,275.9" />
+
+      <line x1="540" y1="48" x2="565" y2="48" stroke="#dc2626" stroke-width="3" /><text x="572" y="52" font-size="12" fill="#1e293b">Iteration 1 (4081 Hz)</text>
+<line x1="540" y1="68" x2="565" y2="68" stroke="#16a34a" stroke-width="3" /><text x="572" y="72" font-size="12" fill="#1e293b">Iteration 2 (4161 Hz)</text>
 
     </svg>
   </div>
 
+  <h2>4. Decision &amp; Iteration Log</h2>
   
-        <div class="card" style="border-right: 5px solid #dc2626;">
-          <h3>איטרציה 1: FAIL — Retrying</h3>
-          <p><strong>רכיבי E12 שנבחרו:</strong> R = 10 kΩ, C = 15 nF</p>
-          <p><strong>למה נבחרו:</strong> בחירה ראשונית מהירה מסדרת E12 עבור מכפלה RC קרובה ל-159.15 µs.</p>
-          <p><strong>תוצאת ngspice:</strong> f<sub>-3dB</sub> = 1061.07 Hz (סטייה של +6.11% מהיעד 1000 Hz)</p>
-          <p><strong>משמעות הנדסית:</strong> המעגל מנחית ב-3dB בתדר 1061 Hz (סטייה של +6.11%), ולכן נכשל בבדיקת ה-±5% ב-pytest.</p>
+        <div class="card" style="border-left: 6px solid #dc2626;">
+          <div class="card-header">
+            <h3>Iteration 1</h3>
+            <span class="badge" style="background:#fee2e2; color:#991b1b;">FAIL (Retrying)</span>
+          </div>
+          <p><strong>Selected E12 Components:</strong> R = 3.9 kΩ, C = 10 nF</p>
+          <p><strong>Selection Rationale:</strong> The simplest first-order RC trial was selected first. It places the cutoff near 4.2 kHz but was expected to provide only first-order roll-off.</p>
+          <p><strong>ngspice Simulation Output:</strong> <code>f_-3dB = 4080.93 Hz</code> (Deviation: <strong>-2.83%</strong> from 4200 Hz target)</p>
+          <p><strong>Engineering Interpretation:</strong> The simulated cutoff is within 5% of target, but attenuation at 42 kHz is only 20.29 dB, below the required 32 dB.</p>
         </div>
         
-        <div class="card" style="border-right: 5px solid #16a34a;">
-          <h3>איטרציה 2: PASS</h3>
-          <p><strong>רכיבי E12 שנבחרו:</strong> R = 3.3 kΩ, C = 47 nF</p>
-          <p><strong>למה נבחרו:</strong> כוונון עדין של מכפלת E12 (3.3k * 47n = 155.1 µs) כדי להיכנס לטווח 950–1050 Hz.</p>
-          <p><strong>תוצאת ngspice:</strong> f<sub>-3dB</sub> = 1026.16 Hz (סטייה של +2.62% מהיעד 1000 Hz)</p>
-          <p><strong>משמעות הנדסית:</strong> תדר החיתוך ירד ל-1026 Hz (סטייה של +2.62% בלבד), מעביר תדרים נמוכים ומנחית ב-20dB לדקאדה מעל הברך.</p>
+        <div class="card" style="border-left: 6px solid #16a34a;">
+          <div class="card-header">
+            <h3>Iteration 2</h3>
+            <span class="badge" style="background:#dcfce7; color:#166534;">PASS (Spec Met)</span>
+          </div>
+          <p><strong>Selected E12 Components:</strong> Unity-gain Sallen-Key: R1 = R2 = 15 kΩ, C1 = 3.9 nF, C2 = 1.8 nF</p>
+          <p><strong>Selection Rationale:</strong> After the first-order trial failed the stopband requirement, a second-order Sallen-Key stage was selected to provide a steeper roll-off. All resistors and capacitors use E12 values.</p>
+          <p><strong>ngspice Simulation Output:</strong> <code>f_-3dB = 4161.48 Hz</code> (Deviation: <strong>-0.92%</strong> from 4200 Hz target)</p>
+          <p><strong>Engineering Interpretation:</strong> The simulated cutoff is 0.92% below 4.2 kHz and the 42 kHz response is -40.82 dB, exceeding the 32 dB attenuation requirement.</p>
         </div>
         
 </body>

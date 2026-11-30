@@ -1,20 +1,23 @@
 {
-  "user_request": "Design a passive first-order RC low-pass filter with a corner at 1 kHz",
-  "glossary_mapping": "corner -> cutoff frequency (f_-3dB = 1000 Hz)",
-  "target_hz": 1000,
+  "user_request": "Design a low-pass filter with a corner at 4.2 kHz and at least 32 dB attenuation at 42 kHz.",
+  "glossary_mapping": "corner -> cutoff frequency (f_-3dB = 4200 Hz)",
+  "target_hz": 4200,
   "iterations": [
     {
-      "components": "R = 10 kΩ, C = 15 nF",
-      "reasoning": "בחירה ראשונית מהירה מסדרת E12 עבור מכפלה RC קרובה ל-159.15 µs.",
-      "simulated_f3db_hz": 1061.07,
-      "meaning": "המעגל מנחית ב-3dB בתדר 1061 Hz (סטייה של +6.11%), ולכן נכשל בבדיקת ה-±5% ב-pytest.",
+      "components": "R = 3.9 kΩ, C = 10 nF",
+      "reasoning": "The simplest first-order RC trial was selected first. It places the cutoff near 4.2 kHz but was expected to provide only first-order roll-off.",
+      "simulated_f3db_hz": 4080.935,
+      "simulated_vdb_stop_db": -20.29019,
+      "meaning": "The simulated cutoff is within 5% of target, but attenuation at 42 kHz is only 20.29 dB, below the required 32 dB.",
       "passed": false
     },
     {
-      "components": "R = 3.3 kΩ, C = 47 nF",
-      "reasoning": "כוונון עדין של מכפלת E12 (3.3k * 47n = 155.1 µs) כדי להיכנס לטווח 950–1050 Hz.",
-      "simulated_f3db_hz": 1026.16,
-      "meaning": "תדר החיתוך ירד ל-1026 Hz (סטייה של +2.62% בלבד), מעביר תדרים נמוכים ומנחית ב-20dB לדקאדה מעל הברך.",
+      "components": "Unity-gain Sallen-Key: R1 = R2 = 15 kΩ, C1 = 3.9 nF, C2 = 1.8 nF",
+      "reasoning": "After the first-order trial failed the stopband requirement, a second-order Sallen-Key stage was selected to provide a steeper roll-off. All resistors and capacitors use E12 values.",
+      "simulated_f3db_hz": 4161.481,
+      "simulated_vdb_stop_db": -40.82083,
+      "q": 0.736,
+      "meaning": "The simulated cutoff is 0.92% below 4.2 kHz and the 42 kHz response is -40.82 dB, exceeding the 32 dB attenuation requirement.",
       "passed": true
     }
   ]

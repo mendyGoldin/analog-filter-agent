@@ -14,3 +14,5 @@ Follow these steps in order whenever designing or updating a filter circuit:
 5. **Test Suite:** Run `uv run pytest -q` and report a concise summary table comparing target vs. simulated metrics and chosen E12 components.
 
 6. **Visual Trace Report:** Record every design iteration (initial attempt and any retry after test failure) into `reports/run_trace.json` with keys `user_request`, `glossary_mapping`, `target_hz`, and `iterations` (list of `components`, `reasoning`, `simulated_f3db_hz`, `meaning`, `passed`), then run `uv run python scripts/render_trace.py` to generate `reports/latest_run.html`.
+
+0. **Spec Extraction:** Before designing, translate the user's functional prompt into `spec.json` with keys: `target_hz` (float), `tolerance_pct` (float, default `5.0`), and if stopband attenuation is requested, `stopband_hz` (float) and `min_atten_db` (positive float), and measure `vdb_stop` at `stopband_hz` in SPICE `.meas`.
