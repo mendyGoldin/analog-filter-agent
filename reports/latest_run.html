@@ -34,17 +34,17 @@
   
         <div class="card" style="border-left: 6px solid #dc2626;">
           <div class="card-header">
-            <h3>Iteration 1 — Multi-Stage High-Pass Cascade (4 Op-Amps, Order 3)</h3>
+            <h3>Iteration 1 — 3rd-Order Cascaded (Active High-Pass Sallen-Key (Non-Inverting) + 1st-Order)</h3>
             <span class="badge" style="background:#fee2e2; color:#991b1b;">FAIL (Needs Adjustment)</span>
           </div>
-          <p><strong>Components:</strong> <code>R1=5.6k, R2=5.6k, R3=5.6k, RF=10k, RG=10k, C1=5.6n, C2=5.6n, C3=5.6n | Op-Amp (4x): TL072 (A0=2e5, GBW=3.0MHz, Rout=50Ω)</code></p>
-          <p><strong>Actual ngspice Telemetry:</strong> <code>f_-3dB = N/A</code></p>
+          <p><strong>Components:</strong> <code>R1=5.6k, R2=3.9k, RF=10k, RG=10k, R3=1.5k, C1=3.9n, C2=3.9n, C3=100n | Op-Amp (1x): TL072 (A0=2e5, GBW=3.0MHz, Rout=50Ω)</code></p>
+          <p><strong>Actual ngspice Telemetry:</strong> <code>f_-3dB = 9668.8 Hz (-3.31%) | Passband = 5.90 dB | Ripple = 0.00 dB | Stopband Atten = 40.82 dB</code></p>
           
             <div class="issue-box">
               <strong>Result Diagnosis (Why This Run Failed):</strong>
-              <ul style='margin:0.35rem 0 0 1.2rem; padding:0;'><li><strong>Missing -3 dB Crossing:</strong> The response never rose to -3 dB below passband within the simulated frequency sweep (or <code>.meas f_3db</code> failed to trigger).</li><li><span style='font-size:0.85em; color:#7f1d1d;'>Raw check: <code>ngspice output must print 'f_3db = <value>' via .meas</code></span></li></ul>
+              <ul style='margin:0.35rem 0 0 1.2rem; padding:0;'><li><strong>Cutoff Frequency Mismatch:</strong> Measured <code>f_-3dB = 9668.8 Hz</code> (-3.31%), which is too low (shifted left) outside the allowed ±2.0% window ([9800, 10200] Hz).</li><li><span style='font-size:0.85em; color:#7f1d1d;'>Raw check: <code>f_3db=9668.80 Hz out of [9800.0, 10200.0] Hz spec</code></span></li></ul>
             </div>
-          <p style="margin-top:0.5rem;"><strong>Agent Engineering Rationale:</strong> A third-order high-pass is formed from three buffered E12 CR sections (5.6 kOhm and 5.6 nF each), followed by a non-inverting TL072 gain stage of 2 V/V using equal 10 kOhm resistors. The section cutoff frequencies are about 5.08 kHz, giving a combined -3 dB crossing near 10 kHz and a 60 dB/decade low-frequency slope; finite-GBW TL072 models are used for every buffer and gain stage.</p>
+          <p style="margin-top:0.5rem;"><strong>Agent Engineering Rationale:</strong> The initial 3.9 nF/3.9 nF Sallen-Key design measured a 9.669 kHz cutoff, slightly below the allowed range. For the next simulation, use 3.3 nF/3.9 nF capacitors to raise the natural frequency and adjust Q while retaining the 5.6 kOhm/3.9 kOhm filter resistors, 2 V/V gain, and 1.5 kOhm/100 nF CR section; the finite-GBW TL072 model remains unchanged.</p>
           <div class="viz-grid">
             <div>
               <div class="viz-label">Simulated Bode Response (Iteration 1)</div>
@@ -63,41 +63,59 @@
 <text x="285" y="266" text-anchor="middle" font-size="11" fill="#475569">1 kHz</text>
 <text x="503" y="266" text-anchor="middle" font-size="11" fill="#475569">10 kHz</text>
 <text x="720" y="266" text-anchor="middle" font-size="11" fill="#475569">100 kHz</text>
+<circle cx="499.5" cy="56.0" r="4.5" fill="#dc2626" />
 </svg>
             </div>
             <div>
               <div class="viz-label">Circuit Schematic</div>
-              <svg viewBox="0 0 780 230">
-<text x="390" y="20" text-anchor="middle" font-size="12" font-weight="bold" fill="#475569">Cascaded Multi-Stage Active Architecture [A0=2e5, GBW=3.0MHz, Rout=50Ω]</text>
-<circle cx="38" cy="115" r="4" fill="#0f172a"/><text x="12" y="119" font-size="13" font-weight="bold">Vin</text>
-<line x1="38" y1="115" x2="75" y2="115" stroke="#0f172a" stroke-width="2"/>
-<rect x="75" y="42" width="275" height="146" fill="#eff6ff" stroke="#2563eb" stroke-width="2" rx="8"/>
-<text x="212" y="64" text-anchor="middle" font-size="12" font-weight="bold" fill="#1e3a8a">Stage 1: XU1 (TL072)</text>
-<text x="212" y="92" text-anchor="middle" font-size="11" fill="#1e40af">Resistors: R1=5.6k, R2=5.6k, R3=5.6k, RF=10k, RG=10k</text>
-<text x="212" y="116" text-anchor="middle" font-size="11" fill="#166534">Capacitors: C1=5.6n</text>
-<text x="212" y="142" text-anchor="middle" font-size="10" fill="#475569">Node Out: out1</text>
-<line x1="350" y1="115" x2="415" y2="115" stroke="#0f172a" stroke-width="2.5"/>
-<polygon points="408,110 418,115 408,120" fill="#0f172a"/>
-<rect x="418" y="42" width="285" height="146" fill="#fefce8" stroke="#ca8a04" stroke-width="2" rx="8"/>
-<text x="560" y="64" text-anchor="middle" font-size="12" font-weight="bold" fill="#854d0e">Stage 2: XU2 (TL072)</text>
-<text x="560" y="92" text-anchor="middle" font-size="11" fill="#1e40af">Resistors: None</text>
-<text x="560" y="116" text-anchor="middle" font-size="11" fill="#166534">Capacitors: C2=5.6n, C3=5.6n</text>
-<text x="560" y="142" text-anchor="middle" font-size="10" fill="#475569">Node Out: out2</text>
-<line x1="703" y1="115" x2="735" y2="115" stroke="#0f172a" stroke-width="2"/>
-<circle cx="735" cy="115" r="4" fill="#0f172a"/><text x="745" y="119" font-size="13" font-weight="bold">Vout</text>
-</svg>
+              <svg viewBox="0 0 740 295">
+<circle cx="45" cy="90" r="4" fill="#0f172a"/><text x="15" y="94" font-size="13" font-weight="bold">Vin</text>
+<line x1="45" y1="90" x2="135" y2="90" stroke="#0f172a" stroke-width="2"/>
+<line x1="135" y1="74" x2="135" y2="106" stroke="#16a34a" stroke-width="3"/>
+<line x1="145" y1="74" x2="145" y2="106" stroke="#16a34a" stroke-width="3"/>
+<text x="140" y="66" text-anchor="middle" font-size="11" font-weight="bold" fill="#166534">C1=3.9n</text>
+<line x1="145" y1="90" x2="275" y2="90" stroke="#0f172a" stroke-width="2"/>
+<line x1="275" y1="74" x2="275" y2="106" stroke="#16a34a" stroke-width="3"/>
+<line x1="285" y1="74" x2="285" y2="106" stroke="#16a34a" stroke-width="3"/>
+<text x="280" y="66" text-anchor="middle" font-size="11" font-weight="bold" fill="#166534">C2=3.9n</text>
+<line x1="285" y1="90" x2="415" y2="90" stroke="#0f172a" stroke-width="2"/>
+<polyline points="210,90 210,36 330,36" fill="none" stroke="#2563eb" stroke-width="2"/>
+<rect x="330" y="23" width="90" height="26" fill="#eff6ff" stroke="#2563eb" stroke-width="2" rx="4"/>
+<text x="375" y="40" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e3a8a">R1=5.6k</text>
+<polyline points="420,36 560,36 560,110" fill="none" stroke="#2563eb" stroke-width="2"/>
+<line x1="355" y1="90" x2="355" y2="122" stroke="#2563eb" stroke-width="2"/>
+<rect x="315" y="122" width="80" height="26" fill="#eff6ff" stroke="#2563eb" stroke-width="2" rx="4"/>
+<text x="355" y="139" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e3a8a">R2=3.9k</text>
+<line x1="355" y1="148" x2="355" y2="175" stroke="#0f172a" stroke-width="2"/>
+<line x1="341" y1="175" x2="369" y2="175" stroke="#0f172a" stroke-width="2"/>
+<polygon points="415,60 415,160 535,110" fill="#fefce8" stroke="#ca8a04" stroke-width="2.5"/>
+<text x="427" y="93" font-size="14" font-weight="bold" fill="#854d0e">+</text>
+<text x="427" y="137" font-size="14" font-weight="bold" fill="#854d0e">-</text>
+<text x="467" y="107" text-anchor="middle" font-size="11" font-weight="bold" fill="#854d0e">TL072</text>
+<text x="475" y="175" text-anchor="middle" font-size="10" font-weight="bold" fill="#92400e">[A0=2e5, GBW=3.0MHz, Rout=50Ω]</text>
+<polyline points="415,131 392,131 392,215 435,215" fill="none" stroke="#7c3aed" stroke-width="2"/>
+<rect x="435" y="201" width="90" height="26" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2" rx="4"/>
+<text x="480" y="218" text-anchor="middle" font-size="11" font-weight="bold" fill="#5b21b6">RF=10k</text>
+<polyline points="525,215 560,215 560,110" fill="none" stroke="#7c3aed" stroke-width="2"/>
+<line x1="392" y1="215" x2="392" y2="235" stroke="#7c3aed" stroke-width="2"/>
+<rect x="347" y="235" width="90" height="26" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2" rx="4"/>
+<text x="392" y="252" text-anchor="middle" font-size="11" font-weight="bold" fill="#5b21b6">RG=10k</text>
+<line x1="392" y1="261" x2="392" y2="280" stroke="#0f172a" stroke-width="2"/>
+<line x1="378" y1="280" x2="406" y2="280" stroke="#0f172a" stroke-width="2"/>
+<line x1="535" y1="110" x2="630" y2="110" stroke="#0f172a" stroke-width="2"/>
+<circle cx="630" cy="110" r="4" fill="#0f172a"/><text x="642" y="114" font-size="13" font-weight="bold">Vout</text></svg>
             </div>
           </div>
         </div>
         <div class="card" style="border-left: 6px solid #16a34a;">
           <div class="card-header">
-            <h3>Iteration 2 — Multi-Stage High-Pass Cascade (4 Op-Amps, Order 3)</h3>
+            <h3>Iteration 2 — 3rd-Order Cascaded (Active High-Pass Sallen-Key (Non-Inverting) + 1st-Order)</h3>
             <span class="badge" style="background:#dcfce7; color:#166534;">PASS (All Specs Met)</span>
           </div>
-          <p><strong>Components:</strong> <code>R1=5.6k, R2=5.6k, R3=5.6k, RF=10k, RG=10k, C1=5.6n, C2=5.6n, C3=5.6n | Op-Amp (4x): TL072 (A0=2e5, GBW=3.0MHz, Rout=50Ω)</code></p>
-          <p><strong>Actual ngspice Telemetry:</strong> <code>f_-3dB = 9850.9 Hz (-1.49%) | Passband = 5.95 dB | Ripple = 0.00 dB | Stopband Atten = 42.76 dB</code></p>
+          <p><strong>Components:</strong> <code>R1=5.6k, R2=3.9k, RF=10k, RG=10k, R3=1.5k, C1=3.3n, C2=3.9n, C3=100n | Op-Amp (1x): TL072 (A0=2e5, GBW=3.0MHz, Rout=50Ω)</code></p>
+          <p><strong>Actual ngspice Telemetry:</strong> <code>f_-3dB = 9997.6 Hz (-0.02%) | Passband = 5.89 dB | Ripple = 0.00 dB | Stopband Atten = 42.25 dB</code></p>
           
-          <p style="margin-top:0.5rem;"><strong>Agent Engineering Rationale:</strong> The first simulation returned no AC measurements because the three buffer instances tied both op-amp inputs to the CR node. Correct the follower connections so each inverting input tracks its own output; retain the E12 CR sections and final gain stage to test the intended cutoff, passband, and stopband behavior.</p>
+          
           <div class="viz-grid">
             <div>
               <div class="viz-label">Simulated Bode Response (Iteration 2)</div>
@@ -116,53 +134,65 @@
 <text x="285" y="266" text-anchor="middle" font-size="11" fill="#475569">1 kHz</text>
 <text x="503" y="266" text-anchor="middle" font-size="11" fill="#475569">10 kHz</text>
 <text x="720" y="266" text-anchor="middle" font-size="11" fill="#475569">100 kHz</text>
-<circle cx="501.2" cy="55.8" r="4.5" fill="#16a34a" />
+<circle cx="502.6" cy="56.0" r="4.5" fill="#16a34a" />
 </svg>
             </div>
             <div>
               <div class="viz-label">Circuit Schematic</div>
-              <svg viewBox="0 0 780 230">
-<text x="390" y="20" text-anchor="middle" font-size="12" font-weight="bold" fill="#475569">Cascaded Multi-Stage Active Architecture [A0=2e5, GBW=3.0MHz, Rout=50Ω]</text>
-<circle cx="38" cy="115" r="4" fill="#0f172a"/><text x="12" y="119" font-size="13" font-weight="bold">Vin</text>
-<line x1="38" y1="115" x2="75" y2="115" stroke="#0f172a" stroke-width="2"/>
-<rect x="75" y="42" width="275" height="146" fill="#eff6ff" stroke="#2563eb" stroke-width="2" rx="8"/>
-<text x="212" y="64" text-anchor="middle" font-size="12" font-weight="bold" fill="#1e3a8a">Stage 1: XU1 (TL072)</text>
-<text x="212" y="92" text-anchor="middle" font-size="11" fill="#1e40af">Resistors: R1=5.6k, R2=5.6k, R3=5.6k, RF=10k, RG=10k</text>
-<text x="212" y="116" text-anchor="middle" font-size="11" fill="#166534">Capacitors: C1=5.6n</text>
-<text x="212" y="142" text-anchor="middle" font-size="10" fill="#475569">Node Out: out1</text>
-<line x1="350" y1="115" x2="415" y2="115" stroke="#0f172a" stroke-width="2.5"/>
-<polygon points="408,110 418,115 408,120" fill="#0f172a"/>
-<rect x="418" y="42" width="285" height="146" fill="#fefce8" stroke="#ca8a04" stroke-width="2" rx="8"/>
-<text x="560" y="64" text-anchor="middle" font-size="12" font-weight="bold" fill="#854d0e">Stage 2: XU2 (TL072)</text>
-<text x="560" y="92" text-anchor="middle" font-size="11" fill="#1e40af">Resistors: None</text>
-<text x="560" y="116" text-anchor="middle" font-size="11" fill="#166534">Capacitors: C2=5.6n, C3=5.6n</text>
-<text x="560" y="142" text-anchor="middle" font-size="10" fill="#475569">Node Out: out2</text>
-<line x1="703" y1="115" x2="735" y2="115" stroke="#0f172a" stroke-width="2"/>
-<circle cx="735" cy="115" r="4" fill="#0f172a"/><text x="745" y="119" font-size="13" font-weight="bold">Vout</text>
-</svg>
+              <svg viewBox="0 0 740 295">
+<circle cx="45" cy="90" r="4" fill="#0f172a"/><text x="15" y="94" font-size="13" font-weight="bold">Vin</text>
+<line x1="45" y1="90" x2="135" y2="90" stroke="#0f172a" stroke-width="2"/>
+<line x1="135" y1="74" x2="135" y2="106" stroke="#16a34a" stroke-width="3"/>
+<line x1="145" y1="74" x2="145" y2="106" stroke="#16a34a" stroke-width="3"/>
+<text x="140" y="66" text-anchor="middle" font-size="11" font-weight="bold" fill="#166534">C1=3.3n</text>
+<line x1="145" y1="90" x2="275" y2="90" stroke="#0f172a" stroke-width="2"/>
+<line x1="275" y1="74" x2="275" y2="106" stroke="#16a34a" stroke-width="3"/>
+<line x1="285" y1="74" x2="285" y2="106" stroke="#16a34a" stroke-width="3"/>
+<text x="280" y="66" text-anchor="middle" font-size="11" font-weight="bold" fill="#166534">C2=3.9n</text>
+<line x1="285" y1="90" x2="415" y2="90" stroke="#0f172a" stroke-width="2"/>
+<polyline points="210,90 210,36 330,36" fill="none" stroke="#2563eb" stroke-width="2"/>
+<rect x="330" y="23" width="90" height="26" fill="#eff6ff" stroke="#2563eb" stroke-width="2" rx="4"/>
+<text x="375" y="40" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e3a8a">R1=5.6k</text>
+<polyline points="420,36 560,36 560,110" fill="none" stroke="#2563eb" stroke-width="2"/>
+<line x1="355" y1="90" x2="355" y2="122" stroke="#2563eb" stroke-width="2"/>
+<rect x="315" y="122" width="80" height="26" fill="#eff6ff" stroke="#2563eb" stroke-width="2" rx="4"/>
+<text x="355" y="139" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e3a8a">R2=3.9k</text>
+<line x1="355" y1="148" x2="355" y2="175" stroke="#0f172a" stroke-width="2"/>
+<line x1="341" y1="175" x2="369" y2="175" stroke="#0f172a" stroke-width="2"/>
+<polygon points="415,60 415,160 535,110" fill="#fefce8" stroke="#ca8a04" stroke-width="2.5"/>
+<text x="427" y="93" font-size="14" font-weight="bold" fill="#854d0e">+</text>
+<text x="427" y="137" font-size="14" font-weight="bold" fill="#854d0e">-</text>
+<text x="467" y="107" text-anchor="middle" font-size="11" font-weight="bold" fill="#854d0e">TL072</text>
+<text x="475" y="175" text-anchor="middle" font-size="10" font-weight="bold" fill="#92400e">[A0=2e5, GBW=3.0MHz, Rout=50Ω]</text>
+<polyline points="415,131 392,131 392,215 435,215" fill="none" stroke="#7c3aed" stroke-width="2"/>
+<rect x="435" y="201" width="90" height="26" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2" rx="4"/>
+<text x="480" y="218" text-anchor="middle" font-size="11" font-weight="bold" fill="#5b21b6">RF=10k</text>
+<polyline points="525,215 560,215 560,110" fill="none" stroke="#7c3aed" stroke-width="2"/>
+<line x1="392" y1="215" x2="392" y2="235" stroke="#7c3aed" stroke-width="2"/>
+<rect x="347" y="235" width="90" height="26" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2" rx="4"/>
+<text x="392" y="252" text-anchor="middle" font-size="11" font-weight="bold" fill="#5b21b6">RG=10k</text>
+<line x1="392" y1="261" x2="392" y2="280" stroke="#0f172a" stroke-width="2"/>
+<line x1="378" y1="280" x2="406" y2="280" stroke="#0f172a" stroke-width="2"/>
+<line x1="535" y1="110" x2="630" y2="110" stroke="#0f172a" stroke-width="2"/>
+<circle cx="630" cy="110" r="4" fill="#0f172a"/><text x="642" y="114" font-size="13" font-weight="bold">Vout</text></svg>
             </div>
           </div>
         </div>
   <div class="panel">
     <h3>3. Final Verified SPICE Netlist</h3>
-    <pre>* Third-order active high-pass with a separate non-inverting gain stage
+    <pre>* Active third-order high-pass: Sallen-Key section followed by passive CR
 V1 in 0 AC 1
 
-C1 in n1 5.6n
-R1 n1 0 5.6k
-XU1 n1 out1 out1 TL072
-
-C2 out1 n2 5.6n
-R2 n2 0 5.6k
-XU2 n2 out2 out2 TL072
-
-C3 out2 n3 5.6n
-R3 n3 0 5.6k
-XU3 n3 out3 out3 TL072
-
-XU4 out3 nfb out TL072
-RF out nfb 10k
+C1 in mid 3.3n
+C2 mid vplus 3.9n
+R1 mid out1 5.6k
+R2 vplus 0 3.9k
+RF out1 nfb 10k
 RG nfb 0 10k
+XU1 vplus nfb out1 TL072
+
+C3 out1 out 100n
+R3 out 0 1.5k
 
 .subckt TL072 vplus vminus vout
 E_GAIN n_open 0 vplus vminus 2e5

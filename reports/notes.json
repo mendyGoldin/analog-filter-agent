@@ -1,0 +1,3 @@
+{
+  "iter_1": "The initial 3.9 nF/3.9 nF Sallen-Key design measured a 9.669 kHz cutoff, slightly below the allowed range. For the next simulation, use 3.3 nF/3.9 nF capacitors to raise the natural frequency and adjust Q while retaining the 5.6 kOhm/3.9 kOhm filter resistors, 2 V/V gain, and 1.5 kOhm/100 nF CR section; the finite-GBW TL072 model remains unchanged."
+}

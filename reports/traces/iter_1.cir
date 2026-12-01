@@ -1,0 +1,36 @@
+* Active third-order high-pass: Sallen-Key section followed by passive CR
+V1 in 0 AC 1
+
+C1 in mid 3.9n
+C2 mid vplus 3.9n
+R1 mid out1 5.6k
+R2 vplus 0 3.9k
+RF out1 nfb 10k
+RG nfb 0 10k
+XU1 vplus nfb out1 TL072
+
+C3 out1 out 100n
+R3 out 0 1.5k
+
+.subckt TL072 vplus vminus vout
+E_GAIN n_open 0 vplus vminus 2e5
+R_POLE n_open n_dom 1k
+C_POLE n_dom 0 10.61u
+R_OUT n_dom vout 50
+.ends TL072
+
+.control
+set noaskquit
+ac dec 400 10 10meg
+meas ac vdb_pass find vdb(out) at=100k
+meas ac f_3db when vdb(out)=vdb_pass-3.0 rise=1
+meas ac vdb_peak max vdb(out) from=1k to=150k
+meas ac vdb_stop find vdb(out) at=1k
+print vdb_pass
+print f_3db
+print vdb_peak
+print vdb_stop
+quit
+wrdata reports/traces/iter_1.dat vdb(out)
+.endc
+.end
