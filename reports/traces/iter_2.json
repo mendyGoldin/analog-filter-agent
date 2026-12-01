@@ -4,11 +4,11 @@
   "cir_file": "reports/traces/iter_2.cir",
   "bode_file": "reports/traces/iter_2.dat",
   "metrics": {
-    "vdb_pass": 5.887046,
-    "f_3db": 9997.588,
-    "vdb_peak": 5.889047,
-    "vdb_stop": -36.36164
+    "vdb_pass": 8.797611,
+    "f_3db": 181988.0,
+    "vdb_peak": 9.06336,
+    "vdb_stop": -52.79333
   },
-  "passed": true,
-  "failure_reason": ""
+  "passed": false,
+  "failure_reason": "f_3db=181988.00 Hz out of [44325.0, 45675.0] Hz spec\nassert 181988.0 <= 45674.99999999999"
 }

@@ -1,0 +1,14 @@
+{
+  "iteration": 4,
+  "filter_type": "highpass",
+  "cir_file": "reports/traces/iter_4.cir",
+  "bode_file": "reports/traces/iter_4.dat",
+  "metrics": {
+    "vdb_pass": 12.15106,
+    "f_3db": 46146.96,
+    "vdb_peak": 13.25551,
+    "vdb_stop": -48.33802
+  },
+  "passed": false,
+  "failure_reason": "f_3db=46146.96 Hz out of [44325.0, 45675.0] Hz spec\nassert 46146.96 <= 45674.99999999999"
+}
