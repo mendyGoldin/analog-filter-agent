@@ -1,0 +1,47 @@
+* Third-order buffered high-pass, 6 dB passband gain
+V1 in 0 AC 1
+
+C1A in n1a 15n
+C1B n1a n1 18n
+R1 n1 0 3.9k
+R1B n1 0 120k
+R1LEAK n1a 0 10meg
+XU1 n1 out1 out1 TL072
+
+C2A out1 n2a 15n
+C2B n2a n2 18n
+R2 n2 0 3.9k
+R2B n2 0 120k
+R2LEAK n2a 0 10meg
+XU2 n2 out2 out2 TL072
+
+C3A out2 n3a 15n
+C3B n3a n3 18n
+R3 n3 0 3.9k
+R3B n3 0 120k
+R3LEAK n3a 0 10meg
+XU3 n3 nfb out TL072
+RF out nfb 10k
+RG nfb 0 10k
+
+.subckt TL072 vplus vminus vout
+E_GAIN n_open 0 vplus vminus 2e5
+R_POLE n_open n_dom 1k
+C_POLE n_dom 0 10.61u
+R_OUT n_dom vout 50
+.ends TL072
+
+.control
+set noaskquit
+ac dec 400 10 10meg
+meas ac vdb_pass find vdb(out) at=100k
+meas ac f_3db when vdb(out)=vdb_pass-3.0 rise=1
+meas ac vdb_peak max vdb(out) from=10k to=1meg
+meas ac vdb_stop find vdb(out) at=1k
+print vdb_pass
+print f_3db
+print vdb_peak
+print vdb_stop
+quit
+.endc
+.end
