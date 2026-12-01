@@ -78,7 +78,7 @@ def run_ngspice_with_telemetry(cir_path: Path) -> tuple[dict, Path]:
 
     # Inject wrdata before any 'quit' / '.endc' to capture full Bode response
     import re
-    netlist = re.sub(r'(?im)^\s*quit\s*$', '', netlist)
+    raw = re.sub(r'(?im)^\s*quit\s*$', '', raw)
     wr_line = f"wrdata {bode_dat.as_posix()} vdb(out)\nquit\n"
     if ".endc" in raw.lower():
         patched = re.sub(r"(\.endc)", wr_line + r"\1", raw, count=1, flags=re.IGNORECASE)
