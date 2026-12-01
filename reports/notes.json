@@ -1,4 +1,0 @@
-{
-  "iter_1": "A third-order high-pass is formed from three buffered E12 CR sections (5.6 kOhm and 5.6 nF each), followed by a non-inverting TL072 gain stage of 2 V/V using equal 10 kOhm resistors. The section cutoff frequencies are about 5.08 kHz, giving a combined -3 dB crossing near 10 kHz and a 60 dB/decade low-frequency slope; finite-GBW TL072 models are used for every buffer and gain stage.",
-  "iter_2": "The first simulation returned no AC measurements because the three buffer instances tied both op-amp inputs to the CR node. Correct the follower connections so each inverting input tracks its own output; retain the E12 CR sections and final gain stage to test the intended cutoff, passband, and stopband behavior."
-}

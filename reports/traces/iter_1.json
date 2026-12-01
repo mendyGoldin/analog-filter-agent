@@ -1,9 +1,0 @@
-{
-  "iteration": 1,
-  "filter_type": "highpass",
-  "cir_file": "reports/traces/iter_1.cir",
-  "bode_file": "reports/traces/iter_1.dat",
-  "metrics": {},
-  "passed": false,
-  "failure_reason": "ngspice output must print 'f_3db = <value>' via .meas\nassert 'f_3db' in {}"
-}
