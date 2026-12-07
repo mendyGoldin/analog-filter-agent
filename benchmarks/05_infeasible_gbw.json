@@ -1,0 +1,28 @@
+{
+  "filter_type": "lp",
+  "rails": {
+    "vcc": 12.0,
+    "vee": -12.0
+  },
+  "load_ohms": 10000.0,
+  "opamp_model": {
+    "library": "models/opamps.lib",
+    "name": "LM358"
+  },
+  "bands": [
+    {
+      "type": "passband",
+      "f_start": 1.0,
+      "f_stop": 600000.0,
+      "target_gain_db": 20.0,
+      "tolerance_db": 1.0
+    },
+    {
+      "type": "stopband",
+      "f_start": 1990000.0,
+      "f_stop": 2010000.0,
+      "max_gain_db": -40.0
+    }
+  ],
+  "phase_constraints": []
+}

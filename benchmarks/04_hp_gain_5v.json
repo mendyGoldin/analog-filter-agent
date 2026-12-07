@@ -1,0 +1,28 @@
+{
+  "filter_type": "hp",
+  "rails": {
+    "vcc": 5.0,
+    "vee": 0.0
+  },
+  "load_ohms": 10000.0,
+  "opamp_model": {
+    "library": "models/opamps.lib",
+    "name": "LM358"
+  },
+  "bands": [
+    {
+      "type": "passband",
+      "f_start": 500.0,
+      "f_stop": 20000.0,
+      "target_gain_db": 14.0,
+      "tolerance_db": 1.5
+    },
+    {
+      "type": "stopband",
+      "f_start": 1.0,
+      "f_stop": 50.0,
+      "max_gain_db": -16.0
+    }
+  ],
+  "phase_constraints": []
+}

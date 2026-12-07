@@ -1,0 +1,35 @@
+{
+  "filter_type": "notch",
+  "rails": {
+    "vcc": 5.0,
+    "vee": 0.0
+  },
+  "load_ohms": 10000.0,
+  "opamp_model": {
+    "library": "models/opamps.lib",
+    "name": "LM358"
+  },
+  "bands": [
+    {
+      "type": "passband",
+      "f_start": 0.1,
+      "f_stop": 15.0,
+      "target_gain_db": 0.0,
+      "tolerance_db": 1.5
+    },
+    {
+      "type": "passband",
+      "f_start": 150.0,
+      "f_stop": 10000.0,
+      "target_gain_db": 0.0,
+      "tolerance_db": 1.5
+    },
+    {
+      "type": "stopband",
+      "f_start": 48.0,
+      "f_stop": 52.0,
+      "max_gain_db": -25.0
+    }
+  ],
+  "phase_constraints": []
+}
