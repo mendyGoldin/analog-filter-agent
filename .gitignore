@@ -3,3 +3,15 @@ __pycache__/
 runs/
 reports/traces/
 reports/latest_run.html
+# Python & environments
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Generated simulation & report artifacts
+runs/
+reports/traces/
+reports/latest_run.html
+reports/run_trace.json
+reports/notes.json
