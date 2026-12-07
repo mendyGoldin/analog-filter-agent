@@ -1,0 +1,32 @@
+* Behavioral macromodels; pin order: non-inverting, inverting, VCC, VEE, output.
+* LM358: about 1 MHz GBW, single-supply output headroom, 2 mV input offset.
+.model DCLAMP D(Is=1e-12 N=1)
+.subckt LM358 INP INM VCC VEE OUT
+R_INP INP VEE 2Meg
+R_INM INM VEE 2Meg
+V_OS N_PLUS INP DC 2m
+E_GAIN N_OPEN 0 N_PLUS INM 1e5
+R_POLE N_OPEN N_DOM 1k
+C_POLE N_DOM 0 15.915u
+V_HI N_HI VCC -2.1
+V_LO N_LO VEE 0.88
+D_HI N_DOM N_HI DCLAMP
+D_LO N_LO N_DOM DCLAMP
+R_OUT N_DOM OUT 75
+.ends LM358
+
+* TL072: JFET-like high input resistance, about 3 MHz GBW, 3 mV offset,
+* and approximately 1.5 V output headroom from either rail.
+.subckt TL072 INP INM VCC VEE OUT
+R_INP INP VEE 1T
+R_INM INM VEE 1T
+V_OS N_PLUS INP DC 3m
+E_GAIN N_OPEN 0 N_PLUS INM 2e5
+R_POLE N_OPEN N_DOM 1k
+C_POLE N_DOM 0 10.61u
+V_HI N_HI VCC -2.1
+V_LO N_LO VEE 2.1
+D_HI N_DOM N_HI DCLAMP
+D_LO N_LO N_DOM DCLAMP
+R_OUT N_DOM OUT 50
+.ends TL072

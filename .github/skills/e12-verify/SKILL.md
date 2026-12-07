@@ -1,12 +1,29 @@
 ---
 name: e12-verify
-description: Specification extraction, engineering rationale logging, SPICE measurement commands, and pytest verification workflow.
+description: Universal frequency-mask extraction, `.op`/`.ac` verification, E12 validation, and concise test reporting.
 ---
-# E12 Verification & Telemetry Workflow
-0. **Start Clean & Extract Explicit Spec:** At the start of a new user prompt, delete old trace snapshots (`rm -rf reports/traces reports/notes.json circuits/rc_lowpass.cir circuits/filter.cir`) and write `spec.json` with keys: `filter_type` (`"lowpass"` or `"highpass"`, explicitly requested by the user), `target_hz` (float), `tolerance_pct` (float, default `5.0`), `gain_db` (float, default `0.0`), `stopband_hz` (float, if requested), and `min_atten_db` (positive float, if requested).
-1. **Log Engineering Rationale Before EVERY Run:** Before EVERY SINGLE `uv run pytest` execution (including syntax/measurement fixes, not just topology changes), inspect how many `reports/traces/run_*.json` files currently exist (`N`) and write the entry for `"iter_{N+1}"` in `reports/notes.json` with a clear 2–3 sentence explanation of the topology, component choices, and changes from the previous run.
-2. **Write Netlist (`circuits/filter.cir`) with Appropriate `.meas` Commands:**
-   - **Control Block Rules:** Always place `quit` as the very last command before `.endc`. Do NOT write manual `wrdata` commands inside `.control` — `pytest` automatically captures the Bode trace from `ngspice`.
-   - For **Low-Pass**: measure `vdb_pass` at `~target_hz / 100`, `f_3db when vdb(out)=vdb_pass-3.0 fall=1`, `vdb_peak max vdb(out) from=10 to=<stopband_hz>`, and `vdb_stop` at `stopband_hz`.
-   - For **High-Pass**: measure `vdb_pass` in the flat passband (`~target_hz * 10`, well below op-amp GBW roll-off), `f_3db when vdb(out)=vdb_pass-3.0 rise=1`, `vdb_peak max vdb(out) from=<stopband_hz> to=<target_hz * 15>`, and `vdb_stop` at `stopband_hz`.
-3. **Simulate & Validate via Pytest ONLY:** Run `uv run pytest` after every circuit update.
+
+# Universal Frequency-Mask Verification
+
+## Specification and artifacts
+- Translate the request into `spec.json` with:
+  - `filter_type`: `lp`, `hp`, `bp`, `bs`, or `notch`.
+  - `rails`: numeric `vcc` and `vee`.
+  - `load_ohms` and `opamp_model` (library path under `models/` and subcircuit name).
+  - `bands`: regions with `type`, `f_start`, and `f_stop`. Passbands also require `target_gain_db` and `tolerance_db`; stopbands require `max_gain_db`.
+  - Optional `phase_constraints`: `freq`, `target_deg`, and `tolerance_deg`.
+- Preserve existing reports and user files. Do not clear trace directories or replace the circuit as a startup ritual; update the spec and netlist deliberately.
+  - Keep simulation traces as machine-readable data.
+
+## Circuit checks
+- Save the netlist as `circuits/filter.cir`. Instantiate the selected `.subckt` from `models/opamps.lib`; use `models/diodes.lib` when diode models are needed.
+- Include paths may resolve as `.include "models/opamps.lib"` / `.include "models/diodes.lib"` from the repository root, or `.include "../models/opamps.lib"` / `.include "../models/diodes.lib"` from `circuits/`. Confirm each referenced subcircuit or diode model exists.
+- Run `.op` and check every instantiated op-amp output against its supply pins: output must remain at least 1.5 V from both `vcc` and `vee`. For single-supply designs, include and bias the signal path appropriately (for example, a virtual-ground divider) rather than accepting a clipped operating point.
+- Run `.ac` over every band and phase-constraint frequency. Check `vdb(out)` throughout each band, interpolating at band edges as needed. Check `vp(out)` against phase targets in degrees; convert from radians if required by the simulator's output.
+- Compute a unified `error_score` from normalized passband gain error, stopband-limit violations, and phase error. A passing result must satisfy every mask constraint (`error_score <= 1`).
+- Validate each physical resistor and capacitor outside `.subckt` as E12. A desired value may use one E12 part or a two-part E12 series/parallel combination; validate each part in that combination. Accept the op-amp and diode library include paths described above.
+
+## Running and reporting
+- Simulate and verify exclusively with `uv run pytest`; never call `ngspice` directly in the shell. Run the relevant tests after circuit or verification changes.
+- Preserve test failures and simulator errors explicitly; do not convert them into success-shaped defaults.
+- After pytest passes, provide a concise terminal summary with measured passband and stopband results versus their limits, phase measurements versus constraints, DC rail headroom, the chosen topology and op-amp rationale, and the path `circuits/filter.cir`.

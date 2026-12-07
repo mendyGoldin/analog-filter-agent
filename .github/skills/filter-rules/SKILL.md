@@ -1,20 +1,25 @@
 ---
 name: filter-rules
-description: Strict E12 component discretization, finite-GBW op-amp models, and supported low-pass/high-pass analog filter topologies.
+description: Universal frequency-mask filter design with E12 components and realistic finite-GBW SPICE models.
 ---
-# Filter Design Rules
-- **Strict E12 Series:** Every discrete resistor and capacitor outside `.subckt` must strictly belong to the E12 series (`1.0, 1.2, 1.5, 1.8, 2.2, 2.7, 3.3, 3.9, 4.7, 5.6, 6.8, 8.2` × $10^n$).
-- **No Direct ngspice Calls:** NEVER run `ngspice` directly in bash. Simulate and verify circuits exclusively via `uv run pytest`, which executes `ngspice` internally, records telemetry, and reports exact measurements.
-- **Supported Filter Types & Topologies (`lowpass` and `highpass`):**
-  - **Low-Pass Topologies:**
-    1. **1st-Order Passive RC:** Series `R`, shunt `C`.
-    2. **2nd-Order Active Sallen-Key (Non-Inverting):** Series `R1, R2`, feedback `C1`, shunt `C2`.
-    3. **2nd-Order Active MFB (Inverting):** For high gain (`> 7 dB`) or eliminating high-frequency stopband feedthrough.
-    4. **3rd-Order Cascaded (Max 1–2 Op-Amps):** Place a 1st-order passive RC stage at the input followed by a 2nd-order Sallen-Key or MFB active stage (so the op-amp buffers the output).
-  - **High-Pass Topologies:**
-    1. **1st-Order Passive CR:** Series `C` (`in -> out`), shunt `R` (`out -> 0`) for `-20 dB/decade` below cutoff with `0 dB` gain.
-    2. **2nd-Order Active High-Pass Sallen-Key (Non-Inverting):** Series `C1` (`in -> mid`), series `C2` (`mid -> vplus`), feedback `R1` (`mid -> out`), shunt `R2` (`vplus -> 0`), plus non-inverting gain resistors `R_G, R_F`. Ensure op-amp GBW is well above the passband measurement frequency so GBW roll-off does not attenuate the passband.
-    3. **2nd-Order Active High-Pass MFB (Inverting):** Series `C1` (`in -> n1`), `C2` (`n1 -> vminus`), `C3` (`n1 -> out`), shunt `R1` (`n1 -> 0`), feedback `R2` (`vminus -> out`), `X_AMP 0 vminus out <MODEL>`.
-    4. **3rd-Order Cascaded High-Pass (Max 1–2 Op-Amps):** Place a 1st-order passive CR stage at the input followed by a 2nd-order active high-pass Sallen-Key or MFB stage (so the op-amp buffers the output).
-- **Realistic Op-Amp Models (No Ideal Op-Amps):** Always instantiate a finite-GBW `.subckt` (`LM358`: `A0=1e5, GBW=1MHz, C_POLE=15.915u, R_OUT=75`; `TL072`: `A0=2e5, GBW=3MHz, C_POLE=10.61u, R_OUT=50`; `NE5532`: `A0=1e5, GBW=10MHz, C_POLE=1.5915u, R_OUT=20`).
-- **Passband Flatness:** Keep `vdb_peak - vdb_pass <= 1.0 dB`. Save the netlist in `circuits/filter.cir`.
+
+# Universal Filter Design Rules
+
+## Frequency-mask types
+- `spec.json` uses `filter_type` values `lp`, `hp`, `bp`, `bs`, or `notch`.
+- Use `bands` for any number of `passband` and `stopband` regions. Passbands define `target_gain_db` and `tolerance_db`; stopbands define `max_gain_db`. Optional phase requirements use `phase_constraints` entries with frequency and degree tolerance.
+- Design to the complete mask, not just a nominal cutoff or center frequency. Account for the specified output load and finite op-amp response.
+
+## Topology selection
+- Choose a topology that meets the mask; there are no fixed schematic templates or stage-count restrictions.
+- Suitable options include passive RC/CR sections, active Sallen-Key and MFB stages, cascaded sections, Twin-T or Fliege notch circuits, and other appropriate passive or active networks.
+- A Band-Pass can combine high-pass and low-pass sections; a Band-Stop can combine low-pass and high-pass paths or use a notch topology. Select component values and buffering based on loading, gain, phase, and stopband requirements.
+- Use a suitable bias network for single-supply operation. AC-coupled stages may require a divider-generated virtual ground; verify all op-amp outputs have at least 1.5 V headroom from both supply rails in `.op`.
+
+## Components and models
+- Every discrete resistor and capacitor outside `.subckt` must be an E12 value (`1.0, 1.2, 1.5, 1.8, 2.2, 2.7, 3.3, 3.9, 4.7, 5.6, 6.8, 8.2` × $10^n$). A target value may also be realized by two E12 components in series or parallel; each physical component must itself be E12.
+- Use finite-GBW models, never ideal op-amps. `models/opamps.lib` supplies `LM358` (about 1 MHz GBW, single-supply behavior and output limits) and `TL072` (about 3 MHz GBW, high input impedance and dual-rail output limits). Include the library in the netlist; paths such as `.include "models/opamps.lib"` or `.include "../models/opamps.lib"` are valid when they resolve to that repository file.
+- Include `.include "models/diodes.lib"` or `.include "../models/diodes.lib"` when using its diode models.
+- Consider finite GBW, input offset, input/output impedance, slew behavior when relevant, rail saturation, output loading, and DC bias during design and verification.
+
+Save the selected netlist as `circuits/filter.cir`. Run simulations through `uv run pytest` only; never invoke `ngspice` directly from the shell.

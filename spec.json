@@ -1,8 +1,40 @@
 {
-  "filter_type": "highpass",
-  "target_hz": 45000.0,
-  "tolerance_pct": 1.5,
-  "gain_db": 12.0,
-  "stopband_hz": 4500.0,
-  "min_atten_db": 50.0
+  "filter_type": "bp",
+  "rails": {
+    "vcc": 12.0,
+    "vee": -12.0
+  },
+  "load_ohms": 100000.0,
+  "opamp_model": {
+    "library": "models/opamps.lib",
+    "name": "TL072"
+  },
+  "bands": [
+    {
+      "type": "stopband",
+      "f_start": 10.0,
+      "f_stop": 80.0,
+      "max_gain_db": -9.5
+    },
+    {
+      "type": "passband",
+      "f_start": 800.0,
+      "f_stop": 1250.0,
+      "target_gain_db": -1.22,
+      "tolerance_db": 0.2
+    },
+    {
+      "type": "stopband",
+      "f_start": 10000.0,
+      "f_stop": 100000.0,
+      "max_gain_db": -10.0
+    }
+  ],
+  "phase_constraints": [
+    {
+      "freq": 1000.0,
+      "target_deg": -6.0,
+      "tolerance_deg": 8.0
+    }
+  ]
 }
