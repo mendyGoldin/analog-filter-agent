@@ -1,17 +1,34 @@
-* Passive band-pass: first-order CR high-pass, TL072 buffer, RC low-pass.
+* Third-order active high-pass with a referenced 14 dB gain stage.
 .include "models/opamps.lib"
 
-VCC_SRC vcc 0 12
-VEE_SRC vee 0 -12
+VCC_SRC vcc 0 5
+VEE_SRC vee 0 0
 VIN in 0 DC 0 AC 1
 
-C_HP in hp 10n
-R_HP hp 0 68k
+* Buffered 159 Hz RC high-pass sections, all biased from the 2 V reference.
+R_REF_TOP vcc vref_div 15k
+R_REF_BOT vref_div 0 10k
+C_REF vref_div 0 100u
+X_REF vref_div vref vcc vee vref LM358
 
-X_BUF hp buf_out vcc vee buf_out TL072
+C_HP1 in hp1 100n
+R_HP1 hp1 vref 10k
+X_BUF1 hp1 buf1 vcc vee buf1 LM358
 
-R_LP buf_out out 5.6k
-C_LP out 0 10n
-R_LOAD out 0 100k
+C_HP2 buf1 hp2 100n
+R_HP2 hp2 vref 10k
+X_BUF2 hp2 buf2 vcc vee buf2 LM358
+
+C_HP3 buf2 hp3 100n
+R_HP3 hp3 vref 10k
+X_BUF3 hp3 buf3 vcc vee buf3 LM358
+
+* Gain = 1 + (39k + 1.2k) / 10k = 5.02, referenced to vref.
+R_GAIN_G vref gain_inv 10k
+R_GAIN_FB_A out gain_fb_mid 39k
+R_GAIN_FB_B gain_fb_mid gain_inv 1.2k
+X_GAIN buf3 gain_inv vcc vee out LM358
+
+R_LOAD out 0 10k
 
 .end

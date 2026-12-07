@@ -1,40 +1,28 @@
 {
-  "filter_type": "bp",
+  "filter_type": "hp",
   "rails": {
-    "vcc": 12.0,
-    "vee": -12.0
+    "vcc": 5.0,
+    "vee": 0.0
   },
-  "load_ohms": 100000.0,
+  "load_ohms": 10000.0,
   "opamp_model": {
     "library": "models/opamps.lib",
-    "name": "TL072"
+    "name": "LM358"
   },
   "bands": [
     {
-      "type": "stopband",
-      "f_start": 10.0,
-      "f_stop": 80.0,
-      "max_gain_db": -9.5
-    },
-    {
       "type": "passband",
-      "f_start": 800.0,
-      "f_stop": 1250.0,
-      "target_gain_db": -1.22,
-      "tolerance_db": 0.2
+      "f_start": 500.0,
+      "f_stop": 20000.0,
+      "target_gain_db": 14.0,
+      "tolerance_db": 1.5
     },
     {
       "type": "stopband",
-      "f_start": 10000.0,
-      "f_stop": 100000.0,
-      "max_gain_db": -10.0
+      "f_start": 1.0,
+      "f_stop": 50.0,
+      "max_gain_db": -16.0
     }
   ],
-  "phase_constraints": [
-    {
-      "freq": 1000.0,
-      "target_deg": -6.0,
-      "tolerance_deg": 8.0
-    }
-  ]
+  "phase_constraints": []
 }

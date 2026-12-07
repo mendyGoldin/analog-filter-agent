@@ -1,6 +1,5 @@
 __pycache__/
 *.pyc
-runs/
 reports/traces/
 reports/latest_run.html
 # Python & environments
@@ -10,7 +9,6 @@ __pycache__/
 .pytest_cache/
 
 # Generated simulation & report artifacts
-runs/
 reports/traces/
 reports/latest_run.html
 reports/run_trace.json
