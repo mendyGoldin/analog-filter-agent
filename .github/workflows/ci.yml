@@ -1,0 +1,22 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ngspice
+        run: sudo apt-get update && sudo apt-get install -y ngspice
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+      - name: Sync environment
+        run: uv sync --frozen
+      - name: Run unit and functional tests
+        run: uv run python -m pytest -q
+      - name: Restore tracked run log after CI simulation
+        run: git checkout -- runs/log.jsonl
+      - name: Run offline scorecard
+        run: uv run python score.py
